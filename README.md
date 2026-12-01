@@ -40,6 +40,7 @@ Then open `your-site/#dashboard`, sign in, and share the main link with your fri
 - **Names and quick times**: edit the lists in `config.js`.
 - **Romantic password**: change it in `supabase.sql` step 2 and run only that `insert … on conflict` statement again.
 - **About me**: edit the text in the `<!-- ABOUT ME -->` section of `index.html`.
+- **Holiday decorations**: `holidayMode` in `config.js` — `"auto"` (Christmas Dec 1–26, New Year's Eve Dec 27–Jan 6), `"christmas"`, `"newyear"` or `"off"`. Visitors can switch with the button in the header.
 
 ## How the security works
 

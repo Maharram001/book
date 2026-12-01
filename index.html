@@ -7,14 +7,15 @@
 <meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
 
 <header class="top">
   <a class="logo" href="#book">Maharram</a>
-  <nav><a href="#book">Book</a><a href="#vibe">Vibe</a><a href="#about">About me</a></nav>
+  <nav><a href="#book">Book</a><a href="#vibe">Vibe</a><a href="#about">About me</a><button type="button" class="fest" id="festBtn"></button></nav>
+  <div class="lights" id="lights" aria-hidden="true"></div>
 </header>
 
 <main id="main">
@@ -25,6 +26,7 @@
     <div class="wrap">
       <h1>Book time with Maharram</h1>
       <p class="lede">Tell me who you are, what you'd like to do and when. I'll get back to you within 1–2 business days.</p>
+      <p class="fest-badge" id="festBadge" hidden></p>
     </div>
   </section>
 
@@ -383,9 +385,10 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js?v=15"></script>
+<script src="config.js?v=18"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="icons.js?v=15"></script>
-<script src="app.js?v=16"></script>
+<script src="icons.js?v=18"></script>
+<script src="app.js?v=18"></script>
+<script src="festive.js?v=18"></script>
 </body>
 </html>

@@ -499,6 +499,65 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
   .top nav{gap:0}
 }
 
+/* phones/tablets: the full-size pass comes back for the last step and the thank-you screen */
+@keyframes grow{from{opacity:.4;scale:.9}}
+.ticket.grow{animation:grow .55s cubic-bezier(.3,1.4,.5,1)}
+@media (max-width:900px) and (min-height:560px){
+  .tkwrap.big{max-width:420px;margin-inline:auto}
+  .tkwrap.big .tk-front{display:block}
+  .tkwrap.big .tk-main{padding:22px 24px 28px}
+  .tkwrap.big .tk-kind{font-size:13px;padding:5px 12px}
+  .tkwrap.big .tk-host{display:inline}
+  .tkwrap.big .tk-name{font-size:clamp(38px,11vw,52px);margin:26px 0 14px}
+  .tkwrap.big .tk-acts{display:flex;max-height:none;-webkit-mask:none;mask:none;gap:7px}
+  .tkwrap.big .tk-acts li{font-size:14px;padding:5px 12px}
+  .tkwrap.big .tk-short{display:none}
+  .tkwrap.big .tk-stub{grid-template-columns:1fr auto;gap:4px 16px;padding:24px 24px 24px;border-left:0;border-top:2.5px dashed currentColor}
+  .tkwrap.big .tk-stub::before{top:-15px;left:-15px}
+  .tkwrap.big .tk-stub::after{top:-15px;bottom:auto;right:-15px;left:auto}
+  .tkwrap.big .tk-cell:last-of-type{text-align:right}
+  .tkwrap.big .tk-stub small{font-size:13px}
+  .tkwrap.big .tk-stub b{font-size:24px}
+  .tkwrap.big .barcode{display:block}
+  .tkwrap.big .sticker{display:block;width:76px;height:76px;top:-40px}
+  .tkwrap.big .stamp{top:58px;bottom:auto;right:18px;font-size:28px;padding:6px 12px;border-width:4px}
+  .tkwrap.big .tk-back{padding:24px}
+  .tkwrap.big .fine{font-size:15px;gap:8px}
+  .tkwrap.big .fine li{display:list-item}
+  .tkwrap.big .tk-note{font-size:20px}
+  .tkwrap.big .tk-hint{display:block}
+}
+
+/* ───────── holiday decorations ───────── */
+.top nav{align-items:center}
+.fest{display:inline-grid;place-items:center;width:40px;height:40px;margin-left:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:background .2s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.fest:hover{background:rgba(255,255,255,.22);transform:rotate(-10deg) scale(1.08)}
+.fest:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.fest svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fest.pop{animation:chipPop .45s cubic-bezier(.3,1.7,.5,1)}
+body[data-festive=off] .fest{opacity:.75}
+.lights{position:absolute;left:0;right:0;top:100%;height:36px;pointer-events:none;overflow:hidden}
+.lights svg{position:absolute;left:0;top:0}
+.lights path{fill:none;stroke:#1a1d2b;stroke-width:1.6;opacity:.8}
+.bulb{position:absolute;width:9px;height:14px;margin-left:-4.5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);rotate:var(--r);transform-origin:50% -2px;box-shadow:0 0 6px 1px var(--c),0 0 18px 4px var(--c);animation:twinkle 2.4s ease-in-out var(--d) infinite, sway 3.6s ease-in-out var(--d) infinite}
+.bulb::before{content:"";position:absolute;left:1.5px;top:-4px;width:6px;height:5px;border-radius:1.5px;background:#2a2d3a}
+@keyframes twinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.8);box-shadow:0 0 2px 0 var(--c)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.fest-badge{display:inline-flex;align-items:center;gap:8px;margin:16px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-weight:600;font-size:15px}
+body[data-festive=christmas] .fest-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:#2fd06b;box-shadow:12px 0 #ff3b3b,24px 0 #ffcc33;margin-right:24px;animation:twinkle 1.6s infinite}
+body[data-festive=newyear] .fest-badge{background:linear-gradient(90deg,rgba(255,215,106,.3),rgba(255,255,255,.14));border-color:rgba(255,215,106,.7)}
+.snowfx{position:fixed;inset:0;z-index:4;pointer-events:none}
+body:not([data-festive=off]) .hero{padding-top:clamp(44px,5vw,60px)}
+@media (max-width:600px){
+  .fest{width:36px;height:36px;margin-left:2px}
+  .fest-badge{font-size:13.5px;margin-top:12px;padding:5px 12px}
+  body:not([data-festive=off]) .hero{padding-top:40px}
+  .lights{height:30px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bulb{animation:none}
+}
+
 /* ───────── phones: calmer, app-like layout ───────── */
 .stepline,.tk-short,.swipe{display:none}
 .barrow{display:block}
@@ -515,7 +574,7 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
   .lede{font-size:15.5px;margin-top:10px;opacity:.85}
   .floaties{display:none}
   /* booking: no card-in-card, one slim progress line, compact pass */
-  .grid{gap:14px;margin-top:-76px}
+  .grid{gap:22px;margin-top:-76px}
   .formcol{border:0;box-shadow:none;background:transparent;padding:0;border-radius:0}
   .prog{display:none}
   .barrow{display:flex;align-items:center;gap:12px;margin-bottom:18px}
@@ -587,6 +646,14 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
   .demo{font-size:13px;padding:8px 16px}
 }
 
+
+@media (max-width:360px){
+  .when{grid-template-columns:1fr}
+  .q{font-size:26px}
+  .top nav a{font-size:14px;padding:10px 6px}
+  .logo{font-size:20px}
+  .nav .btn{padding:0 18px}
+}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
   html{scroll-behavior:auto}

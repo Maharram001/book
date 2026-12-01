@@ -170,7 +170,8 @@ const fxLayer = () => { if (!fx){ fx = document.createElement('div'); fx.classNa
 function burst(from, kind, n, spread, emo){
   if (calm || !from) return;
   const r = from.getBoundingClientRect();
-  const colors = kind === 'heart' ? ['#ff3b6b', '#ff8fab', '#ffd1dc', '#7d0f36'] : kind === 'spark' ? ['#ffcc33', '#2b3bd6', '#ffe08a'] : ['#ffcc33', '#ff3b6b', '#2b3bd6', '#4ad08a', '#ffffff'];
+  const gold = document.body.dataset.festive === 'newyear' && kind === 'dot';
+  const colors = gold ? ['#ffd76a', '#fff3c4', '#ffb347', '#ffffff', '#e9c46a'] : kind === 'heart' ? ['#ff3b6b', '#ff8fab', '#ffd1dc', '#7d0f36'] : kind === 'spark' ? ['#ffcc33', '#2b3bd6', '#ffe08a'] : ['#ffcc33', '#ff3b6b', '#2b3bd6', '#4ad08a', '#ffffff'];
   for (let i = 0; i < n; i++){
     const p = document.createElement('span');
     p.className = 'pt';
@@ -273,9 +274,13 @@ function render(){
   $('#pwForm').hidden = S.unlocked; $('#pwDone').hidden = !S.unlocked; $('#pwNext').hidden = !S.unlocked;
   $('#lock').classList.toggle('open', S.unlocked);
 
+  // the full-size pass for the final step and the thank-you screen
+  const big = S.step === LAST || !$('#thanks').hidden;
+  const tw = document.querySelector('.tkwrap');
+  if (tw.classList.contains('big') !== big){ tw.classList.toggle('big', big); if (big) anim(ticket, 'grow'); }
   // progress (only once a path is chosen)
   const f = flow().slice(1);
-  $('#progwrap').hidden = S.step === 0 || !f.length;
+  $('#progwrap').hidden = S.step === 0 || !f.length || !$('#thanks').hidden;
   const psig = f.join(',') + '|' + S.step + '|' + [...S.seen].join(',');
   if ($('#prog').dataset.sig !== psig){
     $('#prog').dataset.sig = psig;
@@ -521,7 +526,7 @@ $('#form').addEventListener('submit', async e => {
   try {
     await store.submit({ relation: S.relation, name: currentName(), activities: [...S.acts], date: S.date, time: S.time, note: $('#note').value.trim() }, S.relation === 'romantic' ? S.pw : '');
     $('#form').hidden = true; $('#prog').hidden = true; document.querySelector('.bar').hidden = true;
-    $('#thanks').hidden = false; anim($('#thanks'), 'in-f'); $('#thanks').focus({ preventScroll: true });
+    $('#thanks').hidden = false; render(); anim($('#thanks'), 'in-f'); $('#thanks').focus({ preventScroll: true });
     bringIntoView();
     flipPass(false); ticket.classList.add('sent'); prepSave();
     $('#tkHint').textContent = 'See you soon.';

@@ -56,6 +56,10 @@ window.BOOKING_CONFIG = {
     Aleksandra: ["#ff3b6b", "#ffffff"]
   },
 
+  // Holiday decorations: "auto" (Christmas Dec 1–26, New Year's Eve Dec 27–Jan 6),
+  // or always "christmas", "newyear" or "off". Visitors can switch with the button in the header.
+  holidayMode: "auto",
+
   // Quick-pick times shown under the time field (24h, HH:MM).
   timeSlots: ["10:00", "13:00", "16:00", "19:00", "21:30"]
 };
