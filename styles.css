@@ -423,9 +423,9 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
 .tk-face.tk-ghost{position:absolute;top:0;left:0;z-index:3;pointer-events:none;rotate:1.5deg}
 .pattern{position:absolute;inset:0;opacity:0;transition:opacity .35s;pointer-events:none;overflow:hidden;
   -webkit-mask:radial-gradient(circle 200px at var(--gx) var(--gy),#000 0,rgba(0,0,0,.75) 45%,transparent 80%);mask:radial-gradient(circle 200px at var(--gx) var(--gy),#000 0,rgba(0,0,0,.75) 45%,transparent 80%)}
-.pattern span{position:absolute;font-size:var(--s);line-height:1;transform:translate(-50%,-50%) rotate(var(--r)) scale(.6);transition:transform .45s cubic-bezier(.3,1.7,.5,1)}
+.pattern span{position:absolute;width:var(--s);height:var(--s);opacity:.6;transform:translate(-50%,-50%) rotate(var(--r)) scale(.6);transition:transform .45s cubic-bezier(.3,1.7,.5,1)}
+.pattern svg,.pt.ic svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ticket.tilting .pattern span,.ticket.touching .pattern span{transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}
-.pt.em{display:grid;place-items:center;font-size:inherit;line-height:1}
 .ticket.tilting .pattern,.ticket.touching .pattern{opacity:1}
 .chip .dot{order:-1;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.7);flex:none;transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
 .chip:hover .dot,.chip[aria-pressed=true] .dot{transform:scale(1.35)}
