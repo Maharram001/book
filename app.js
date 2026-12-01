@@ -17,6 +17,27 @@ const colorOf = name => {
   let h = 0; for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return EXTRA[h % EXTRA.length];
 };
+/* emojis that fit who's booking and what they picked */
+const EMO_REL = { friend: ['😎', '🤝', '🎉', '✌️', '🙌', '😄'], romantic: ['❤️', '💕', '🌹', '😍', '🥂', '💋', '💘', '✨'] };
+const EMO_ACT = {
+  'Play GTA VI': ['🎮', '🚗', '💵', '🌴', '🕹️'],
+  'Watch Chungking Express': ['🍍', '🥫', '🎞️', '✈️', '🌃', '🎶'],
+  'Rave party': ['🪩', '🎧', '🔊', '💃', '🕺'],
+  'Dinner': ['🍝', '🍷', '🕯️', '🍽️'],
+  'Breakfast': ['🥐', '☕', '🍳', '🥞'],
+  'Coffee & a walk': ['☕', '🚶', '🍂', '🌳'],
+  'Cinema': ['🍿', '🎬', '🎟️'],
+  'Board games': ['🎲', '♟️', '🧩'],
+  'Cook together': ['🧑‍🍳', '🍳', '🥘', '🧄'],
+  'Museum or gallery': ['🖼️', '🏛️', '🎨'],
+  'Gym session': ['🏋️', '💪', '🥤'],
+  'Day trip': ['🚗', '🗺️', '🏞️', '🎒']
+};
+const EMO_WORDS = [[/picnic/, ['🧺', '🥪', '🌼']], [/beach|sea|swim/, ['🏖️', '🌊', '🐚']], [/sunset|sunrise/, ['🌅', '🌇']], [/pizza/, ['🍕']], [/sushi/, ['🍣', '🥢']], [/burger/, ['🍔', '🍟']], [/wine|drink|bar|beer|cocktail/, ['🍷', '🍸', '🍻']], [/concert|music|gig|karaoke|sing/, ['🎤', '🎶', '🎸']], [/game|play/, ['🎮', '🎲']], [/movie|film|watch|series|netflix/, ['🍿', '🎬']], [/walk|hike|park/, ['🥾', '🌳', '🌿']], [/bike|cycle/, ['🚲']], [/run/, ['🏃']], [/travel|trip|flight/, ['✈️', '🧳']], [/book|read/, ['📚']], [/photo|camera|film/, ['📷', '🎞️']], [/dance/, ['💃', '🕺']], [/tea/, ['🍵']], [/ice cream|dessert|cake/, ['🍦', '🍰']], [/ski|snow/, ['⛷️', '❄️']], [/study|work|code/, ['💻', '📝']]];
+// deterministic shuffle, then cycle, so every emoji in the set shows up and neighbours differ
+const shuffled = pool => { const a = [...new Set(pool)]; let sd = a.length * 9301 + 49297; for (let i = a.length - 1; i > 0; i--){ sd = (sd * 16807) % 2147483647; const j = sd % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pickEmo = (pool, i) => pool[i % pool.length];
+const emojisFor = act => EMO_ACT[act] || (EMO_WORDS.find(([re]) => re.test(act.toLowerCase())) || [0, ['✨', '⭐']])[1];
 const DEFAULT_ACTS = { friend: C.activities || [], romantic: C.romanticActivities || C.activities || [] };
 const LS_ACTS = 'booking-demo-acts-v1';
 
@@ -144,17 +165,19 @@ const SHAPES = {
 };
 let fx;
 const fxLayer = () => { if (!fx){ fx = document.createElement('div'); fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true'); document.body.appendChild(fx); } return fx; };
-function burst(from, kind, n, spread){
+function burst(from, kind, n, spread, emo){
   if (calm || !from) return;
   const r = from.getBoundingClientRect();
   const colors = kind === 'heart' ? ['#ff3b6b', '#ff8fab', '#ffd1dc', '#7d0f36'] : kind === 'spark' ? ['#ffcc33', '#2b3bd6', '#ffe08a'] : ['#ffcc33', '#ff3b6b', '#2b3bd6', '#4ad08a', '#ffffff'];
   for (let i = 0; i < n; i++){
     const p = document.createElement('span');
     p.className = 'pt';
-    p.innerHTML = SHAPES[kind];
+    if (emo) p.textContent = emo[i % emo.length]; else p.innerHTML = SHAPES[kind];
+    if (emo) p.classList.add('em');
     p.style.color = colors[i % colors.length];
     const size = 10 + Math.random() * 14;
     p.style.width = p.style.height = size + 'px';
+    if (emo) p.style.fontSize = (size + 6) + 'px';
     p.style.left = (r.left + r.width / 2 + (Math.random() - .5) * r.width * .6) + 'px';
     p.style.top = (r.top + r.height / 2) + 'px';
     fxLayer().appendChild(p);
@@ -315,6 +338,24 @@ function shuffle(old){
     { transform: 'translateX(0) scale(1) rotateY(0deg)', opacity: 1 }
   ], { duration: 640, delay: 140, easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'backwards' });
 }
+const spots = (() => { // fixed scatter positions so emojis don't jump around
+  const out = []; let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 8; c++) out.push([(c + .15 + rnd() * .7) / 8 * 100, (r + .15 + rnd() * .7) / 7 * 100, (rnd() - .5) * 50, 13 + rnd() * 10]);
+  return out;
+})();
+let emoKey = '';
+function renderEmojis(){
+  const pool = [];
+  [...S.acts].forEach(a => pool.push(...emojisFor(a)));
+  pool.push(...(EMO_REL[S.relation] || ['✨', '⭐', '🎟️']));
+  if (S.relation === 'romantic') pool.push('❤️', '💕');
+  const key = pool.join('');
+  if (key === emoKey) return;
+  emoKey = key;
+  const mix = shuffled(pool);
+  ticket.querySelector('.pattern').innerHTML = spots.map(([x, y, r, s], i) => `<span style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--r:${r.toFixed(0)}deg;--s:${s.toFixed(0)}px">${pickEmo(mix, i)}</span>`).join('');
+}
 let lastName = '', lastActs = { key: null, list: [] };
 function renderTicket(){
   $('#tKind').textContent = S.relation === 'romantic' ? 'Date pass' : S.relation === 'friend' ? 'Friend pass' : 'Your pass';
@@ -325,6 +366,7 @@ function renderTicket(){
     $('#tActs').innerHTML = acts.length ? acts.map((a, i) => `<li class="${lastActs.list.includes(a) ? '' : 'new'}" style="--i:${i}">${esc(a)}</li>`).join('') : '<li class="ph">Pick something to do</li>';
     lastActs = { key, list: acts };
   }
+  renderEmojis();
   const note = $('#note').value.trim();
   $('#tNote').textContent = note ? `“${note}”` : '';
   $('#tDate').textContent = fmtDate(S.date);
@@ -396,7 +438,7 @@ $('#acts').addEventListener('click', e => {
   const a = b.dataset.act;
   if (e.target.closest('[data-rm]')){ S.custom = S.custom.filter(x => x !== a); S.acts.delete(a); }
   else if (S.acts.has(a)) S.acts.delete(a);
-  else { S.acts.add(a); burst(b, S.relation === 'romantic' ? 'heart' : 'spark', 5, 50); }
+  else { S.acts.add(a); burst(b, 'spark', 6, 60, emojisFor(a)); }
   render(); pop();
 });
 function addCustom(){
@@ -517,6 +559,10 @@ $('#pngBtn').addEventListener('click', () => {
   x.fillStyle = band; x.fillRect(0, 0, W, H);
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
   x.fillStyle = acc; rr(60, 60, W - 120, H - 120, 48); x.fill();
+  { const pool = shuffled([...[...S.acts].flatMap(emojisFor), ...(EMO_REL[S.relation] || [])]);
+    x.save(); x.globalAlpha = .22; x.textAlign = 'center'; x.textBaseline = 'middle';
+    spots.forEach(([sx, sy, r, sz], i) => { x.save(); x.translate(60 + sx / 100 * (W - 120), 60 + sy / 100 * (H - 120)); x.rotate(r * Math.PI / 180); x.font = `${sz * 2.4}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.fillText(pickEmo(pool, i), 0, 0); x.restore(); });
+    x.restore(); }
   x.fillStyle = ink; x.font = `600 34px ${body}`; x.fillText(rom ? 'Date pass' : 'Friend pass', 110, 150);
   x.textAlign = 'right'; x.globalAlpha = .75; x.fillText('with ' + (C.ownerName || 'Maharram'), W - 110, 150); x.globalAlpha = 1; x.textAlign = 'left';
   const wrap = (txt, X, Y, maxW, lh, maxLines) => { const words = txt.split(' '); let line = '', n = 0; for (const w of words){ const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line){ x.fillText(line, X, Y); Y += lh; line = w; if (++n >= maxLines - 1) break; } else line = t; } x.fillText(line, X, Y); return Y; };
