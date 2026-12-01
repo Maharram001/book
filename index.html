@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
@@ -32,14 +32,10 @@
   <section class="band booking">
     <div class="wrap grid">
       <div class="formcol" id="formcol">
-        <ol class="prog" id="prog" aria-label="Booking steps">
-          <li><button type="button" data-go="0"><i></i><span>Who</span></button></li>
-          <li><button type="button" data-go="1"><i></i><span>Name</span></button></li>
-          <li><button type="button" data-go="2"><i></i><span>Plans</span></button></li>
-          <li><button type="button" data-go="3"><i></i><span>When</span></button></li>
-          <li><button type="button" data-go="4"><i></i><span>Send</span></button></li>
-        </ol>
-        <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+        <div class="progwrap" id="progwrap" hidden>
+          <ol class="prog" id="prog" aria-label="Booking steps"></ol>
+          <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+        </div>
 
         <form id="form" novalidate>
           <section class="pane" data-step="0">
@@ -55,20 +51,30 @@
                 <b>Romantic</b><span id="romSub">Password needed</span>
               </button>
             </div>
-            <div class="pw" id="pw" hidden>
-              <svg class="lock" id="lock" viewBox="0 0 32 40" aria-hidden="true"><path class="shackle" d="M9 18v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><rect x="4" y="17" width="24" height="19" rx="5"/></svg>
-              <div class="pwbody">
-                <label for="pwIn">Psst, what's the password?</label>
-                <div class="row">
-                  <input id="pwIn" type="password" autocomplete="off" enterkeyhint="go">
-                  <button type="button" id="pwBtn" class="btn">Unlock</button>
-                </div>
-                <p class="err" id="pwErr" aria-live="polite"></p>
+          </section>
+
+          <section class="pane pwpane" data-step="1" hidden>
+            <svg class="lock" id="lock" viewBox="0 0 32 40" aria-hidden="true"><path class="shackle" d="M9 18v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><rect x="4" y="17" width="24" height="19" rx="5"/></svg>
+            <div id="pwForm">
+              <h2 class="q">Psst, what's the password?</h2>
+              <p class="sub2">This part is only for one person.</p>
+              <div class="row pwrow" id="pw">
+                <input id="pwIn" type="password" autocomplete="off" enterkeyhint="go" aria-label="Password">
+                <button type="button" id="pwBtn" class="btn">Unlock</button>
               </div>
+              <p class="err" id="pwErr" aria-live="polite"></p>
+            </div>
+            <div id="pwDone" hidden>
+              <h2 class="q">Unlocked</h2>
+              <p class="sub2">You're in. Let's plan something.</p>
+            </div>
+            <div class="nav">
+              <button type="button" class="back" data-back>Back</button>
+              <button type="button" class="btn next" data-next id="pwNext" hidden>Continue</button>
             </div>
           </section>
 
-          <section class="pane" data-step="1" hidden>
+          <section class="pane" data-step="2" hidden>
             <h2 class="q">What's your name?</h2>
             <p class="sub2">Tap yours.</p>
             <div class="chips" id="names"></div>
@@ -81,7 +87,7 @@
             </div>
           </section>
 
-          <section class="pane" data-step="2" hidden>
+          <section class="pane" data-step="3" hidden>
             <h2 class="q" id="qPlans">What do you want to do?</h2>
             <p class="sub2">Pick as many as you like, or add your own.</p>
             <div class="chips" id="acts"></div>
@@ -95,7 +101,7 @@
             </div>
           </section>
 
-          <section class="pane" data-step="3" hidden>
+          <section class="pane" data-step="4" hidden>
             <h2 class="q">When works for you?</h2>
             <p class="sub2">Pick a day and a time.</p>
             <div class="chips small" id="days" aria-label="Quick days"></div>
@@ -110,7 +116,7 @@
             </div>
           </section>
 
-          <section class="pane" data-step="4" hidden>
+          <section class="pane" data-step="5" hidden>
             <h2 class="q" id="qSend">Anything else?</h2>
             <p class="sub2">Optional: where, who else is coming, ideas.</p>
             <textarea id="note" rows="3" maxlength="500" placeholder="Write a little note…"></textarea>
@@ -128,7 +134,15 @@
           <svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
           <h2>Booking sent</h2>
           <p>Thank you for submitting, we will consider your application and get back to you within 1-2 business days.</p>
-          <button class="btn" id="again" type="button">Book something else</button>
+          <div class="save">
+            <p class="savet">Keep it handy</p>
+            <div class="row wrapr">
+              <button type="button" class="btn ghost" id="icsBtn">Add to Apple Calendar</button>
+              <a class="btn ghost" id="gcal" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+              <button type="button" class="btn ghost" id="pngBtn">Save pass as image</button>
+            </div>
+          </div>
+          <button class="back again" id="again" type="button">Book something else</button>
         </div>
       </div>
 
@@ -234,6 +248,22 @@
       <ul class="list" id="up"></ul>
       <h2 class="sub">Past</h2>
       <ul class="list" id="past"></ul>
+
+      <h2 class="sub">Activities people can pick</h2>
+      <p class="msg2">Changes save automatically and show up on the site right away.</p>
+      <div class="lists">
+        <div class="alist" data-kind="friend">
+          <h3>Friends</h3>
+          <ul class="aitems" id="aFriend"></ul>
+          <div class="row add"><input placeholder="Add an activity" maxlength="60" aria-label="New friend activity"><button type="button" class="btn ghost" data-add>Add</button></div>
+        </div>
+        <div class="alist" data-kind="romantic">
+          <h3>Romantic</h3>
+          <ul class="aitems" id="aRomantic"></ul>
+          <div class="row add"><input placeholder="Add an activity" maxlength="60" aria-label="New romantic activity"><button type="button" class="btn ghost" data-add>Add</button></div>
+        </div>
+      </div>
+      <p class="msg" id="amsg" aria-live="polite"></p>
     </div>
   </div>
 </section>
@@ -243,8 +273,8 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

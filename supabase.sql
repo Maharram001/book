@@ -100,3 +100,38 @@ revoke all on function public.submit_booking(text, text, text[], date, time, tex
 grant execute on function public.check_romantic_password(text) to anon, authenticated;
 grant execute on function public.submit_booking(text, text, text[], date, time, text, text) to anon, authenticated;
 grant execute on function public.is_owner() to authenticated;
+
+-- 7. Activity lists (edited from the dashboard). Friends' list is public;
+--    the romantic list is only returned with the right password.
+create table if not exists public.activity_lists (
+  kind        text primary key check (kind in ('friend', 'romantic')),
+  items       text[] not null default '{}',
+  updated_at  timestamptz not null default now()
+);
+alter table public.activity_lists enable row level security;
+revoke all on public.activity_lists from anon;
+grant select, insert, update on public.activity_lists to authenticated;
+drop policy if exists "owner reads lists"   on public.activity_lists;
+drop policy if exists "owner adds lists"    on public.activity_lists;
+drop policy if exists "owner updates lists" on public.activity_lists;
+create policy "owner reads lists"   on public.activity_lists for select to authenticated using (public.is_owner());
+create policy "owner adds lists"    on public.activity_lists for insert to authenticated with check (public.is_owner());
+create policy "owner updates lists" on public.activity_lists for update to authenticated using (public.is_owner()) with check (public.is_owner());
+
+insert into public.activity_lists (kind, items) values
+  ('friend',   array['Play GTA VI','Watch Chungking Express','Rave party','Dinner','Breakfast','Coffee & a walk','Cinema','Board games','Cook together','Museum or gallery','Gym session','Day trip']),
+  ('romantic', array['Dinner','Breakfast','Watch Chungking Express','Rave party','Coffee & a walk','Cinema','Cook together','Museum or gallery','Day trip'])
+on conflict (kind) do nothing;
+
+create or replace function public.get_activities(p_kind text, p_password text default null)
+returns text[] language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if p_kind = 'romantic' and not public.check_romantic_password(coalesce(p_password, '')) then
+    return null;
+  end if;
+  return (select items from public.activity_lists where kind = p_kind);
+end;
+$$;
+revoke all on function public.get_activities(text, text) from public;
+grant execute on function public.get_activities(text, text) to anon, authenticated;

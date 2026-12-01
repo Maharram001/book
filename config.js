@@ -16,6 +16,7 @@ window.BOOKING_CONFIG = {
   friends: ["Amina", "Ilkin", "Rahman", "Kamal", "Zakir", "Cabrayil", "Sona", "Maksym"],
   romantic: ["Aleksandra"],
 
+  // Default activity lists. Once the site is live you edit them from the dashboard instead.
   activities: [
     "Play GTA VI",
     "Watch Chungking Express",
@@ -28,6 +29,17 @@ window.BOOKING_CONFIG = {
     "Cook together",
     "Museum or gallery",
     "Gym session",
+    "Day trip"
+  ],
+  romanticActivities: [
+    "Dinner",
+    "Breakfast",
+    "Watch Chungking Express",
+    "Rave party",
+    "Coffee & a walk",
+    "Cinema",
+    "Cook together",
+    "Museum or gallery",
     "Day trip"
   ],
 

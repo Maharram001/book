@@ -8,7 +8,9 @@ const need = () => { if (!sb) throw new Error('offline'); };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'booking-demo-v1';
-const FRIENDS = C.friends || [], ROMANTIC = C.romantic || [], ACTS = C.activities || [], SLOTS = C.timeSlots || [];
+const FRIENDS = C.friends || [], ROMANTIC = C.romantic || [], SLOTS = C.timeSlots || [];
+const DEFAULT_ACTS = { friend: C.activities || [], romantic: C.romanticActivities || C.activities || [] };
+const LS_ACTS = 'booking-demo-acts-v1';
 
 /* ───────── data layer: Supabase when configured, this browser otherwise ───────── */
 const local = {
@@ -55,6 +57,28 @@ const store = {
     need(); const { error } = await sb.from('bookings').delete().eq('id', id);
     if (error) throw error;
   },
+  async getActivities(kind, pw){
+    if (!LIVE){ try { const o = JSON.parse(localStorage.getItem(LS_ACTS)) || {}; return o[kind] || DEFAULT_ACTS[kind]; } catch { return DEFAULT_ACTS[kind]; } }
+    need();
+    const { data, error } = await sb.rpc('get_activities', { p_kind: kind, p_password: pw || null });
+    if (error) throw error;
+    return Array.isArray(data) && data.length ? data : DEFAULT_ACTS[kind];
+  },
+  async listActivities(){
+    if (!LIVE){ return { friend: await store.getActivities('friend'), romantic: await store.getActivities('romantic') }; }
+    need();
+    const { data, error } = await sb.from('activity_lists').select('kind,items');
+    if (error) throw error;
+    const o = { ...DEFAULT_ACTS };
+    (data || []).forEach(r => { if (Array.isArray(r.items)) o[r.kind] = r.items; });
+    return o;
+  },
+  async saveActivities(kind, items){
+    if (!LIVE){ let o = {}; try { o = JSON.parse(localStorage.getItem(LS_ACTS)) || {}; } catch {} o[kind] = items; try { localStorage.setItem(LS_ACTS, JSON.stringify(o)); } catch { throw new Error('storage'); } return; }
+    need();
+    const { error } = await sb.from('activity_lists').upsert({ kind, items, updated_at: new Date().toISOString() });
+    if (error) throw error;
+  },
   async session(){
     if (!LIVE) return { demo: true };
     if (!sb) return null;
@@ -81,16 +105,26 @@ const ago = iso => {
 
 /* ───────── booking form: one step at a time ───────── */
 const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const S = { step: 0, max: 0, relation: null, unlocked: false, pw: '', name: '', other: false, acts: new Set(), custom: [], date: '', time: '' };
+const LISTS = { friend: null, romantic: null };
+const S = { step: 0, seen: new Set([0]), relation: null, unlocked: false, pw: '', name: '', other: false, acts: new Set(), custom: [], date: '', time: '' };
 const ticket = $('#ticket');
-const LAST = 4;
+const LAST = 5;
+const LABELS = { 1: 'Unlock', 2: 'Name', 3: 'Plans', 4: 'When', 5: 'Send' };
+// step order per path: 0 who · 1 password (romantic only) · 2 name · 3 plans · 4 when · 5 send
+const flow = () => S.relation === 'romantic' ? [0, 1, 2, 3, 4, 5] : S.relation === 'friend' ? [0, 2, 3, 4, 5] : [0];
 const panes = [...document.querySelectorAll('.pane')];
 const CHECK = '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 5"/></svg>';
 
 const anim = (el, cls) => { if (!el || calm) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 const pop = () => anim(ticket, 'pop');
 const shake = el => anim(el, 'shake');
-const skipName = () => S.relation === 'romantic' && ROMANTIC.length === 1;
+const currentActs = () => (S.relation && (LISTS[S.relation] || DEFAULT_ACTS[S.relation])) || [];
+async function loadActs(kind){
+  try { LISTS[kind] = await store.getActivities(kind, kind === 'romantic' ? S.pw : ''); }
+  catch { LISTS[kind] = LISTS[kind] || DEFAULT_ACTS[kind]; }
+  if (S.relation === kind) render();
+}
+loadActs('friend');
 const currentName = () => S.other ? $('#otherName').value.trim() : S.name;
 const first = () => (currentName().split(' ')[0] || '');
 
@@ -137,11 +171,11 @@ function chips(el, list){
 }
 
 /* ── steps ── */
-function go(n, dir){
-  if (n === 1 && skipName()) n = dir < 0 ? 0 : 2;
-  n = Math.max(0, Math.min(LAST, n));
-  const back = n < S.step;
-  S.step = n; S.max = Math.max(S.max, n);
+function go(n){
+  const f = flow();
+  if (!f.includes(n)) return;
+  const back = f.indexOf(n) < f.indexOf(S.step);
+  S.step = n; S.seen.add(n);
   panes.forEach(p => {
     const on = +p.dataset.step === n;
     p.hidden = !on;
@@ -149,33 +183,38 @@ function go(n, dir){
   });
   $('#formErr').textContent = '';
   render();
-  const focusable = panes[n].querySelector('h2');
-  if (focusable){ focusable.setAttribute('tabindex', '-1'); focusable.focus({ preventScroll: true }); }
+  const pane = panes.find(p => +p.dataset.step === n);
+  const h = pane && [...pane.querySelectorAll('h2')].find(x => x.offsetParent);
+  if (h){ h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  if (n === 1 && !S.unlocked) setTimeout(() => $('#pwIn').focus({ preventScroll: true }), 60);
   const top = $('#formcol').getBoundingClientRect().top;
   if (top < 0 || top > innerHeight * .6) $('#formcol').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 function check(step){
-  if (step === 0 && !(S.relation === 'friend' || S.unlocked)) return S.relation === 'romantic' ? 'Unlock it first.' : 'Pick Friend or Romantic.';
-  if (step === 1 && !currentName()) return S.other ? 'Type your name.' : 'Pick your name.';
-  if (step === 2 && !S.acts.size) return 'Pick at least one thing.';
-  if (step === 3){
+  if (step === 0 && !S.relation) return 'Pick Friend or Romantic.';
+  if (step === 1 && !S.unlocked) return 'Unlock it first.';
+  if (step === 2 && !currentName()) return S.other ? 'Type your name.' : 'Pick your name.';
+  if (step === 3 && !S.acts.size) return 'Pick at least one thing.';
+  if (step === 4){
     if (!S.date) return 'Pick a date.';
     if (S.date < today()) return 'Pick a date from today on.';
     if (!S.time) return 'Pick a time.';
   }
   return '';
 }
+const paneOf = n => panes.find(p => +p.dataset.step === n);
 function next(){
   const e = check(S.step);
-  if (e){ $('#formErr').textContent = e; shake(panes[S.step].querySelector('.next') || panes[S.step]); return; }
-  go(S.step + 1, 1);
+  if (e){ $('#formErr').textContent = e; shake(paneOf(S.step).querySelector('.next:not([hidden])') || paneOf(S.step)); return; }
+  const f = flow(); go(f[f.indexOf(S.step) + 1]);
 }
+function prev(){ const f = flow(); const i = f.indexOf(S.step); if (i > 0) go(f[i - 1]); }
 document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', next));
-document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => go(S.step - 1, -1)));
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', prev));
 $('#prog').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   const n = +b.dataset.go;
-  if (n <= S.max) go(n, n < S.step ? -1 : 1);
+  if (S.seen.has(n)) go(n);
 });
 
 /* ── render ── */
@@ -183,17 +222,20 @@ function render(){
   document.body.dataset.mode = S.relation || '';
   document.querySelectorAll('.relbtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rel === S.relation)));
   $('#romSub').textContent = S.unlocked ? 'Unlocked' : 'Password needed';
-  $('#pw').hidden = !(S.relation === 'romantic' && !S.unlocked);
+  $('#pwForm').hidden = S.unlocked; $('#pwDone').hidden = !S.unlocked; $('#pwNext').hidden = !S.unlocked;
+  $('#lock').classList.toggle('open', S.unlocked);
 
-  // progress
-  const items = [...document.querySelectorAll('#prog li')];
-  items.forEach((li, i) => {
-    li.className = i === S.step ? 'now' : i < S.step || i <= S.max ? 'done' : '';
-    if (i === 1 && skipName() && S.max >= 2) li.className = 'done';
-    li.querySelector('button').disabled = i > S.max;
-    li.querySelector('button').setAttribute('aria-current', i === S.step ? 'step' : 'false');
-  });
-  $('#barFill').style.width = (S.step / LAST * 100) + '%';
+  // progress (only once a path is chosen)
+  const f = flow().slice(1);
+  $('#progwrap').hidden = S.step === 0 || !f.length;
+  const psig = f.join(',') + '|' + S.step + '|' + [...S.seen].join(',');
+  if ($('#prog').dataset.sig !== psig){
+    $('#prog').dataset.sig = psig;
+    $('#prog').style.gridTemplateColumns = `repeat(${f.length},minmax(0,1fr))`;
+    $('#prog').innerHTML = f.map(n => `<li class="${n === S.step ? 'now' : S.seen.has(n) ? 'done' : ''}"><button type="button" data-go="${n}"${S.seen.has(n) ? '' : ' disabled'}${n === S.step ? ' aria-current="step"' : ''}><i></i><span>${LABELS[n]}</span></button></li>`).join('');
+  }
+  const pos = f.indexOf(S.step);
+  $('#barFill').style.width = (pos < 0 ? 0 : f.length > 1 ? pos / (f.length - 1) * 100 : 100) + '%';
 
   // names
   const names = S.relation === 'romantic' ? ROMANTIC : [...FRIENDS, 'Other'];
@@ -202,7 +244,7 @@ function render(){
   $('#nameNext').hidden = !S.other;
 
   // plans
-  const all = [...ACTS, ...S.custom];
+  const all = [...currentActs(), ...S.custom];
   chips($('#acts'), all.map(a => ['act', a, a, S.acts.has(a), S.custom.includes(a) ? '<span class="x" data-rm="1" aria-label="Remove">×</span>' : '']));
   $('#actCnt').textContent = S.acts.size ? '· ' + S.acts.size : '';
   $('#qPlans').textContent = first() ? `Nice, ${first()}. What do you want to do?` : 'What do you want to do?';
@@ -214,15 +256,15 @@ function render(){
 
   // summary
   const rows = [
-    ['Who', currentName() ? `${currentName()} · ${S.relation === 'romantic' ? 'Romantic' : 'Friend'}` : '—', skipName() ? 0 : 1],
-    ['Plans', [...S.acts].join(' · ') || '—', 2],
-    ['When', S.date ? `${fmtDate(S.date, { weekday: 'long', day: 'numeric', month: 'long' })} at ${S.time || '—'}` : '—', 3]
+    ['Who', currentName() ? `${currentName()} · ${S.relation === 'romantic' ? 'Romantic' : 'Friend'}` : '—', 2],
+    ['Plans', [...S.acts].join(' · ') || '—', 3],
+    ['When', S.date ? `${fmtDate(S.date, { weekday: 'long', day: 'numeric', month: 'long' })} at ${S.time || '—'}` : '—', 4]
   ];
   $('#sum').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd><button type="button" class="edit" data-go="${s}">Edit</button></div>`).join('');
 
   renderTicket();
 }
-$('#sum').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go, -1); });
+$('#sum').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
 
 let lastName = '';
 function renderTicket(){
@@ -233,7 +275,7 @@ function renderTicket(){
   $('#tActs').textContent = acts.length ? acts.join(' · ') : 'Pick something to do';
   $('#tDate').textContent = fmtDate(S.date);
   $('#tTime').textContent = S.time || '—';
-  $('#tkHint').textContent = ['Your pass fills in as you go.', 'Your name goes here.', 'Now the fun part.', 'Almost there.', 'Looks good. Send it!'][S.step];
+  $('#tkHint').textContent = ['Your pass fills in as you go.', 'Shh, it\'s a secret.', 'Your name goes here.', 'Now the fun part.', 'Almost there.', 'Looks good. Send it!'][S.step];
 }
 
 function quickDays(){
@@ -254,16 +296,14 @@ document.querySelector('.rel').addEventListener('click', e => {
   const rel = b.dataset.rel;
   if (S.relation !== rel){
     S.relation = rel; S.name = ''; S.other = false; $('#otherName').value = '';
-    if (rel === 'romantic' && ROMANTIC.length === 1) S.name = ROMANTIC[0];
-    S.max = 0;
+    S.acts = new Set(); S.custom = [];
+    S.seen = new Set([0]); if (S.unlocked && rel === 'romantic') S.seen.add(1);
     pop();
   }
   burst(b, rel === 'romantic' ? 'heart' : 'spark', 10, 90);
   $('#pwErr').textContent = '';
   render();
-  if (rel === 'friend') setTimeout(() => go(1, 1), calm ? 0 : 380);
-  else if (S.unlocked) setTimeout(() => go(1, 1), calm ? 0 : 380);
-  else setTimeout(() => $('#pwIn').focus(), 50);
+  setTimeout(() => go(rel === 'romantic' && !S.unlocked ? 1 : 2), calm ? 0 : 380);
 });
 
 async function unlock(){
@@ -272,10 +312,11 @@ async function unlock(){
   const btn = $('#pwBtn'); btn.disabled = true; btn.textContent = 'Checking…';
   try {
     if (await store.checkPassword(pw)){
-      S.unlocked = true; S.pw = pw; $('#pwErr').textContent = '';
+      S.unlocked = true; S.pw = pw; S.seen.add(1); $('#pwErr').textContent = '';
+      loadActs('romantic');
       $('#lock').classList.add('open');
       burst($('#lock'), 'heart', 16, 120);
-      setTimeout(() => { render(); pop(); go(1, 1); }, calm ? 0 : 650);
+      setTimeout(() => { pop(); go(2); }, calm ? 0 : 650);
     } else { $('#pwErr').textContent = "Hmm, that's not it. Try again."; shake($('#pw')); $('#pwIn').select(); }
   } catch { $('#pwErr').textContent = "Couldn't check the password. Try again in a moment."; }
   btn.disabled = false; btn.textContent = 'Unlock';
@@ -290,7 +331,7 @@ $('#names').addEventListener('click', e => {
   if (n === 'Other' && S.relation === 'friend'){ S.other = true; S.name = ''; render(); $('#otherName').focus(); return; }
   S.other = false; S.name = n; render(); pop();
   burst(document.querySelector(`#names [data-name="${CSS.escape(n)}"]`), 'spark', 6, 60);
-  setTimeout(() => go(2, 1), calm ? 0 : 420);
+  setTimeout(() => go(3), calm ? 0 : 420);
 });
 $('#otherName').addEventListener('input', renderTicket);
 $('#otherName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); next(); } });
@@ -307,7 +348,7 @@ $('#acts').addEventListener('click', e => {
 function addCustom(){
   const inp = $('#custom'); const v = inp.value.trim().replace(/\s+/g, ' ');
   if (!v){ shake(inp); return; }
-  const exists = [...ACTS, ...S.custom].find(x => x.toLowerCase() === v.toLowerCase());
+  const exists = [...currentActs(), ...S.custom].find(x => x.toLowerCase() === v.toLowerCase());
   if (exists) S.acts.add(exists); else { S.custom.push(v); S.acts.add(v); }
   inp.value = ''; render(); pop(); inp.focus();
   const chip = document.querySelector(`#acts [data-act="${CSS.escape(exists || v)}"]`);
@@ -334,32 +375,83 @@ $('#form').addEventListener('input', () => { $('#formErr').textContent = ''; });
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   if (S.step !== LAST){ next(); return; }
-  for (let s = 0; s < LAST; s++){ const err = check(s); if (err){ go(s, -1); $('#formErr').textContent = err; return; } }
+  for (const st of flow().filter(x => x < LAST)){ const err = check(st); if (err){ go(st); $('#formErr').textContent = err; return; } }
   const btn = $('#submit'); btn.disabled = true; btn.classList.add('sending'); btn.textContent = 'Sending…';
   try {
     await store.submit({ relation: S.relation, name: currentName(), activities: [...S.acts], date: S.date, time: S.time, note: $('#note').value.trim() }, S.relation === 'romantic' ? S.pw : '');
     $('#form').hidden = true; $('#prog').hidden = true; document.querySelector('.bar').hidden = true;
     $('#thanks').hidden = false; anim($('#thanks'), 'in-f'); $('#thanks').focus({ preventScroll: true });
-    ticket.classList.add('sent');
+    ticket.classList.add('sent'); prepSave();
     $('#tkHint').textContent = 'See you soon.';
     burst(ticket, S.relation === 'romantic' ? 'heart' : 'dot', 40, 220);
     setTimeout(() => burst($('#thanks .tick'), S.relation === 'romantic' ? 'heart' : 'spark', 18, 140), 250);
   } catch (err) {
     const m = String(err && err.message || '');
-    if (m.includes('wrong_password')){ S.unlocked = false; S.pw = ''; $('#lock').classList.remove('open'); go(0, -1); $('#formErr').textContent = 'The password was rejected. Enter it again.'; }
+    if (m.includes('wrong_password')){ S.unlocked = false; S.pw = ''; $('#lock').classList.remove('open'); S.seen.delete(1); go(1); $('#formErr').textContent = 'The password was rejected. Enter it again.'; }
     else $('#formErr').textContent = m === 'storage' ? "This browser wouldn't save the booking." : "Couldn't send your booking. Check your connection and try again.";
     shake(btn);
   }
   btn.disabled = false; btn.classList.remove('sending'); btn.textContent = 'Send booking';
 });
 
+/* ── after sending: calendar + pass image ── */
+const pad = n => String(n).padStart(2, '0');
+function eventTimes(){
+  const [y, m, d] = S.date.split('-').map(Number); const [hh, mm] = S.time.split(':').map(Number);
+  const st = new Date(y, m - 1, d, hh, mm), en = new Date(st.getTime() + 2 * 3600e3);
+  const f = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+  return [f(st), f(en)];
+}
+const evTitle = () => `${[...S.acts].join(' · ')} with ${C.ownerName || 'Maharram'}`;
+const evText = () => `Booking request (pending). ${C.ownerName || 'Maharram'} will get back to you within 1-2 business days.` + ($('#note').value.trim() ? `\nNote: ${$('#note').value.trim()}` : '');
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function prepSave(){
+  const [st, en] = eventTimes();
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: evTitle(), dates: `${st}/${en}`, details: evText() });
+  $('#gcal').href = 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+$('#icsBtn').addEventListener('click', () => {
+  const [st, en] = eventTimes();
+  const e = v => String(v).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Maharram//Book//EN', 'BEGIN:VEVENT', `UID:${newId()}@maharram-book`, `DTSTAMP:${now}`,
+    `DTSTART:${st}`, `DTEND:${en}`, `SUMMARY:${e(evTitle())}`, `DESCRIPTION:${e(evText())}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  download(new Blob([ics], { type: 'text/calendar' }), 'booking.ics');
+});
+$('#pngBtn').addEventListener('click', () => {
+  const W = 900, H = 1300, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), rom = S.relation === 'romantic';
+  const band = rom ? '#7d0f36' : '#2b3bd6', acc = rom ? '#ff3b6b' : '#ffcc33', ink = rom ? '#ffffff' : '#1b1500';
+  const head = '"Archivo", "Arial Narrow", sans-serif', body = '"Inter", system-ui, sans-serif';
+  x.fillStyle = band; x.fillRect(0, 0, W, H);
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  x.fillStyle = acc; rr(60, 60, W - 120, H - 120, 48); x.fill();
+  x.fillStyle = ink; x.font = `600 34px ${body}`; x.fillText(rom ? 'Date pass' : 'Friend pass', 110, 150);
+  x.textAlign = 'right'; x.globalAlpha = .75; x.fillText('with ' + (C.ownerName || 'Maharram'), W - 110, 150); x.globalAlpha = 1; x.textAlign = 'left';
+  const wrap = (txt, X, Y, maxW, lh, maxLines) => { const words = txt.split(' '); let line = '', n = 0; for (const w of words){ const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line){ x.fillText(line, X, Y); Y += lh; line = w; if (++n >= maxLines - 1) break; } else line = t; } x.fillText(line, X, Y); return Y; };
+  let fs = 130; x.font = `900 ${fs}px ${head}`; while (x.measureText(currentName()).width > W - 220 && fs > 60){ fs -= 6; x.font = `900 ${fs}px ${head}`; }
+  x.fillText(currentName(), 110, 330);
+  x.font = `500 42px ${body}`; wrap([...S.acts].join(' · '), 110, 420, W - 220, 56, 4);
+  const cut = 760; x.strokeStyle = ink; x.lineWidth = 4; x.setLineDash([16, 14]); x.beginPath(); x.moveTo(90, cut); x.lineTo(W - 90, cut); x.stroke(); x.setLineDash([]);
+  x.fillStyle = band; [60, W - 60].forEach(cx => { x.beginPath(); x.arc(cx, cut, 30, 0, Math.PI * 2); x.fill(); });
+  x.fillStyle = ink; x.font = `500 30px ${body}`; x.globalAlpha = .75; x.fillText('Date', 110, 840); x.textAlign = 'right'; x.fillText('Time', W - 110, 840); x.textAlign = 'left'; x.globalAlpha = 1;
+  x.font = `800 60px ${head}`; x.fillText(fmtDate(S.date), 110, 910); x.textAlign = 'right'; x.fillText(S.time, W - 110, 910); x.textAlign = 'left';
+  let seed = [...(currentName() + S.date + S.time)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
+  for (let bx = 110; bx < W - 110;){ seed = seed * 1103515245 + 12345 >>> 0; const w = 3 + seed % 9; x.fillRect(bx, 980, w, 120); bx += w + 4 + (seed >> 8) % 8; }
+  x.font = `500 28px ${body}`; x.globalAlpha = .8; x.fillText('Pending · reply within 1–2 business days', 110, 1170); x.globalAlpha = 1;
+  cv.toBlob(b => b && download(b, `pass-${currentName().replace(/[^\w-]+/g, '-')}.png`), 'image/png');
+});
+
 $('#again').addEventListener('click', () => {
-  Object.assign(S, { step: 0, max: 0, relation: null, name: '', other: false, acts: new Set(), custom: [], date: '', time: '' });
+  Object.assign(S, { step: 0, seen: new Set([0]), relation: null, name: '', other: false, acts: new Set(), custom: [], date: '', time: '' });
   ['#otherName', '#custom', '#date', '#time', '#note', '#pwIn'].forEach(s => $(s).value = '');
   ticket.classList.remove('sent');
   $('#thanks').hidden = true; $('#form').hidden = false; $('#prog').hidden = false; document.querySelector('.bar').hidden = false;
   lastName = '';
-  go(0, -1);
+  go(0);
 });
 
 /* ───────── dashboard ───────── */
@@ -369,7 +461,7 @@ async function openDash(){
   const s = await store.session();
   $('#out').hidden = !LIVE || !s;
   $('#login').hidden = !!s; $('#panel').hidden = !s;
-  if (s) load(); else $('#lEmail').focus();
+  if (s){ load(); loadLists(); } else $('#lEmail').focus();
 }
 async function load(){
   $('#dmsg').textContent = D.loaded ? '' : 'Loading bookings…';
@@ -453,6 +545,41 @@ $('#login').addEventListener('submit', async e => {
   btn.disabled = false;
 });
 window.addEventListener('focus', () => { if (location.hash === '#dashboard' && !$('#panel').hidden) load(); });
+
+/* ───────── dashboard: activity lists ───────── */
+const AL = { friend: [], romantic: [] };
+const alEl = k => k === 'friend' ? $('#aFriend') : $('#aRomantic');
+function renderLists(){
+  ['friend', 'romantic'].forEach(k => {
+    alEl(k).innerHTML = AL[k].length ? AL[k].map((a, i) => `<li><span>${esc(a)}</span><span class="ops"><button type="button" data-mv="-1" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-mv="1" data-i="${i}" aria-label="Move down"${i < AL[k].length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="rm" data-rmi="${i}" aria-label="Remove">×</button></span></li>`).join('') : '<li class="empty">No activities yet.</li>';
+  });
+}
+async function loadLists(){
+  try { Object.assign(AL, await store.listActivities()); renderLists(); }
+  catch { $('#amsg').textContent = "Couldn't load the activity lists."; }
+}
+let saving = Promise.resolve();
+function saveList(k){
+  $('#amsg').textContent = 'Saving…';
+  const items = [...AL[k]];
+  saving = saving.then(() => store.saveActivities(k, items)).then(() => { $('#amsg').textContent = 'Saved.'; }).catch(() => { $('#amsg').textContent = "That change didn't save. Refresh and try again."; });
+}
+document.querySelectorAll('.alist').forEach(box => {
+  const k = box.dataset.kind, inp = box.querySelector('input');
+  const add = () => {
+    const v = inp.value.trim().replace(/\s+/g, ' ');
+    if (!v) return;
+    if (AL[k].some(x => x.toLowerCase() === v.toLowerCase())){ $('#amsg').textContent = 'That one is already on the list.'; return; }
+    AL[k].push(v); inp.value = ''; renderLists(); saveList(k); inp.focus();
+  };
+  box.querySelector('[data-add]').addEventListener('click', add);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); add(); } });
+  box.querySelector('.aitems').addEventListener('click', e => {
+    const mv = e.target.closest('[data-mv]'), rm = e.target.closest('[data-rmi]');
+    if (mv){ const i = +mv.dataset.i, j = i + +mv.dataset.mv; [AL[k][i], AL[k][j]] = [AL[k][j], AL[k][i]]; renderLists(); saveList(k); }
+    if (rm){ AL[k].splice(+rm.dataset.rmi, 1); renderLists(); saveList(k); }
+  });
+});
 
 /* ───────── routing ───────── */
 function route(){

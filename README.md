@@ -36,7 +36,8 @@ Then open `your-site/#dashboard`, sign in, and share the main link with your fri
 
 ## Everyday changes
 
-- **Names, activities, quick times**: edit the lists in `config.js`.
+- **Activities**: edit the Friends and Romantic lists on the dashboard (`/#dashboard`); changes go live immediately.
+- **Names and quick times**: edit the lists in `config.js`.
 - **Romantic password**: change it in `supabase.sql` step 2 and run only that `insert … on conflict` statement again.
 - **About me**: edit the text in the `<!-- ABOUT ME -->` section of `index.html`.
 

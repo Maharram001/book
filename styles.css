@@ -288,6 +288,35 @@ textarea#note{margin-bottom:4px}
   .tick path{stroke-dashoffset:0}
 }
 
+/* password screen */
+.pwpane .lock{display:block;width:56px;height:70px;margin:0 0 18px}
+.pwpane:not([hidden]) .lock{animation:wiggle 2.4s ease-in-out .6s infinite}
+.pwpane .lock.open{animation:none}
+@keyframes wiggle{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-9deg)}92%{transform:rotate(8deg)}95%{transform:rotate(-5deg)}}
+.pwrow{max-width:420px}
+#pwDone:not([hidden]){animation:inF .4s cubic-bezier(.2,.8,.2,1)}
+
+/* after sending */
+.save{margin:26px 0 8px;padding-top:20px;border-top:2px dashed var(--line)}
+.savet{font-weight:700;margin:0 0 12px}
+.save .btn{flex:1 1 200px}
+.again{margin-top:10px}
+
+/* dashboard: activity lists */
+.msg2{color:var(--mute);margin:-4px 0 14px}
+.lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.alist{border:1px solid var(--line);border-radius:16px;padding:18px}
+.alist h3{font-size:24px;margin-bottom:10px}
+.alist[data-kind=romantic] h3{color:#e0245e}
+.aitems{list-style:none;margin:0;padding:0}
+.aitems li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.aitems .ops{display:flex;gap:4px;flex:none}
+.aitems .ops button{width:36px;height:36px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--body);cursor:pointer}
+.aitems .ops button:hover:not(:disabled){border-color:var(--ink)}
+.aitems .ops button:disabled{opacity:.3;cursor:default}
+.aitems .ops .rm{color:var(--bad)}
+@media (max-width:700px){.lists{grid-template-columns:1fr}}
+
 @media (max-width:900px){
   .grid{grid-template-columns:1fr}
   .tkwrap{position:static;order:-1;max-width:460px;width:100%;margin:0 auto}
