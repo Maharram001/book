@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book time with Maharram</title>
+<meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
+
+<header class="top">
+  <a class="logo" href="#book">Maharram</a>
+  <nav><a href="#book">Book</a><a href="#about">About me</a></nav>
+</header>
+
+<main id="main">
+  <section class="hero band" id="book">
+    <div class="wrap">
+      <h1>Book time with Maharram</h1>
+      <p class="lede">Tell me who you are, what you'd like to do and when. I'll get back to you within 1–2 business days.</p>
+    </div>
+  </section>
+
+  <section class="band booking">
+    <div class="wrap grid">
+      <div class="formcol">
+        <form id="form" novalidate>
+          <fieldset class="step">
+            <legend><span class="n">1</span>Who's booking?</legend>
+            <div class="rel">
+              <button type="button" class="relbtn" data-rel="friend" aria-pressed="false"><b>Friend</b><span>Hang out, play, eat, explore</span></button>
+              <button type="button" class="relbtn" data-rel="romantic" aria-pressed="false"><b>Romantic</b><span>Password needed</span></button>
+            </div>
+            <div class="pw" id="pw" hidden>
+              <label for="pwIn">Password</label>
+              <div class="row">
+                <input id="pwIn" type="password" autocomplete="off" enterkeyhint="go">
+                <button type="button" id="pwBtn" class="btn">Unlock</button>
+              </div>
+              <p class="err" id="pwErr" aria-live="polite"></p>
+            </div>
+          </fieldset>
+
+          <div id="rest" hidden>
+            <fieldset class="step">
+              <legend><span class="n">2</span>Your name</legend>
+              <div class="chips" id="names"></div>
+              <input id="otherName" class="other" placeholder="Type your name" maxlength="60" autocomplete="given-name" hidden>
+            </fieldset>
+
+            <fieldset class="step">
+              <legend><span class="n">3</span>What do you want to do?</legend>
+              <p class="hint">Pick as many as you like, or add your own.</p>
+              <div class="chips" id="acts"></div>
+              <div class="row add">
+                <input id="custom" placeholder="Something else…" maxlength="60" enterkeyhint="done">
+                <button type="button" class="btn ghost" id="addBtn">Add</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="step">
+              <legend><span class="n">4</span>When?</legend>
+              <div class="when">
+                <label>Date<input type="date" id="date" required></label>
+                <label>Time<input type="time" id="time" step="900" required></label>
+              </div>
+              <div class="chips small" id="slots" aria-label="Quick times"></div>
+            </fieldset>
+
+            <fieldset class="step">
+              <legend><span class="n">5</span>Anything else? <span class="opt">Optional</span></legend>
+              <textarea id="note" rows="3" maxlength="500" placeholder="Where, who else is coming, ideas…"></textarea>
+            </fieldset>
+
+            <p class="err" id="formErr" aria-live="polite"></p>
+            <button class="btn big" id="submit" type="submit">Submit booking</button>
+          </div>
+        </form>
+
+        <div class="thanks" id="thanks" hidden tabindex="-1">
+          <h2>Booking sent</h2>
+          <p>Thank you for submitting, we will consider your application and get back to you within 1-2 business days.</p>
+          <button class="btn" id="again" type="button">Book something else</button>
+        </div>
+      </div>
+
+      <aside class="tkwrap" aria-label="Your booking pass">
+        <div class="ticket" id="ticket">
+          <div class="tk-top">
+            <span id="tKind">Your pass</span>
+            <span class="tk-host">with Maharram</span>
+          </div>
+          <p class="tk-name" id="tName">You</p>
+          <p class="tk-acts" id="tActs">Pick something to do</p>
+          <div class="tk-stub">
+            <div><small>Date</small><b id="tDate">—</b></div>
+            <div><small>Time</small><b id="tTime">—</b></div>
+            <i class="barcode" aria-hidden="true"></i>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ABOUT ME: edit the text below freely. -->
+  <section class="band about" id="about">
+    <div class="wrap">
+      <h2>About me</h2>
+      <div class="who">
+        <div class="avatar" aria-hidden="true">M</div>
+        <div>
+          <h3>Who I am</h3>
+          <p>I'm Maharram. I design and build things: products, apps and characters, mostly in Figma first and in code right after. When I'm not doing that, I'd rather be out with the people on this list.</p>
+        </div>
+      </div>
+
+      <h3>What I do</h3>
+      <div class="cards">
+        <article class="card">
+          <h4>Hey Mike</h4>
+          <p>Part of the team behind Mike-1, the AI legal agent from Index Law.</p>
+          <a href="https://usemike.com" rel="noopener">usemike.com</a>
+        </article>
+        <article class="card">
+          <h4>My Little Tasks</h4>
+          <p>My own macOS menu bar app for tasks and notes. I design it in Figma and build it myself.</p>
+          <a href="https://github.com/Maharram001" rel="noopener">github.com/Maharram001</a>
+        </article>
+        <article class="card">
+          <h4>Blobkin</h4>
+          <p>A cast of 2D characters: a small legal team with monocles, mustaches and briefcases.</p>
+        </article>
+      </div>
+
+      <h3>Good to know</h3>
+      <ul class="facts">
+        <li><b>Replies</b><span>I answer every booking within 1–2 business days.</span></li>
+        <li><b>Plans</b><span>Pick more than one thing — dinner and a rave is a valid evening.</span></li>
+        <li><b>Not on the list?</b><span>Choose “Other” and type your name.</span></li>
+        <li><b>Find me</b><span><a href="https://github.com/Maharram001" rel="noopener">GitHub</a></span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<section id="dash" class="band dash" hidden>
+  <div class="wrap">
+    <div class="dhead">
+      <h1>Bookings</h1>
+      <div class="row wrapr">
+        <button class="btn ghost" id="refresh" type="button">Refresh</button>
+        <button class="btn ghost" id="csv" type="button">Export CSV</button>
+        <button class="btn ghost" id="out" type="button" hidden>Sign out</button>
+        <a class="btn ghost" href="#book">Back to site</a>
+      </div>
+    </div>
+
+    <form id="login" class="login" hidden novalidate>
+      <h2>Owner sign in</h2>
+      <label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
+      <label>Password<input id="lPw" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="lErr" aria-live="polite"></p>
+      <button class="btn" type="submit" id="lBtn">Sign in</button>
+    </form>
+
+    <div id="panel" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="filters">
+        <div class="seg" id="seg" role="group" aria-label="Status">
+          <button type="button" data-f="all" aria-pressed="true">All</button>
+          <button type="button" data-f="pending" aria-pressed="false">Pending</button>
+          <button type="button" data-f="accepted" aria-pressed="false">Accepted</button>
+          <button type="button" data-f="declined" aria-pressed="false">Declined</button>
+        </div>
+        <select id="fType" aria-label="Type">
+          <option value="all">Everyone</option>
+          <option value="friend">Friends</option>
+          <option value="romantic">Romantic</option>
+        </select>
+        <input id="fq" type="search" placeholder="Search name or activity" aria-label="Search">
+      </div>
+      <p class="msg" id="dmsg" aria-live="polite"></p>
+      <h2 class="sub">Upcoming</h2>
+      <ul class="list" id="up"></ul>
+      <h2 class="sub">Past</h2>
+      <ul class="list" id="past"></ul>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span>© Maharram</span>
+  <a href="#dashboard">Owner dashboard</a>
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

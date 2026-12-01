@@ -1,0 +1,102 @@
+-- ═══════════════════════════════════════════════════════════════
+--  Booking site database — paste into Supabase → SQL Editor → Run.
+--  BEFORE RUNNING: change the two values in step 2.
+--  Safe to run again later (e.g. to change the password).
+-- ═══════════════════════════════════════════════════════════════
+
+-- 1. Private settings (not reachable from the website's API)
+create schema if not exists private;
+revoke all on schema private from anon, authenticated;
+
+create table if not exists private.settings (
+  key   text primary key,
+  value text not null
+);
+
+-- 2. ▼▼▼ CHANGE THESE TWO VALUES ▼▼▼
+insert into private.settings (key, value) values
+  ('romantic_password', 'CHANGE-ME'),          -- password for the Romantic option
+  ('owner_email',       'you@example.com')     -- the email you sign in to the dashboard with
+on conflict (key) do update set value = excluded.value;
+
+-- 3. Bookings table
+create table if not exists public.bookings (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  relation    text not null check (relation in ('friend', 'romantic')),
+  name        text not null check (char_length(name) between 1 and 60),
+  activities  text[] not null check (cardinality(activities) between 1 and 20),
+  date        date not null,
+  time        time not null,
+  note        text check (note is null or char_length(note) <= 500),
+  status      text not null default 'pending' check (status in ('pending', 'accepted', 'declined'))
+);
+
+alter table public.bookings enable row level security;
+revoke all on public.bookings from anon;
+grant select, update, delete on public.bookings to authenticated;
+
+-- 4. Only the owner (signed in with owner_email) can see and manage bookings
+create or replace function public.is_owner()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select coalesce(
+    lower(auth.jwt() ->> 'email') = lower((select value from private.settings where key = 'owner_email')),
+    false);
+$$;
+
+drop policy if exists "owner reads"   on public.bookings;
+drop policy if exists "owner updates" on public.bookings;
+drop policy if exists "owner deletes" on public.bookings;
+create policy "owner reads"   on public.bookings for select to authenticated using (public.is_owner());
+create policy "owner updates" on public.bookings for update to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy "owner deletes" on public.bookings for delete to authenticated using (public.is_owner());
+-- No insert policy on purpose: visitors can only add bookings through submit_booking() below.
+
+-- 5. Password check for the "Romantic" option (the password never reaches the browser)
+create or replace function public.check_romantic_password(p_password text)
+returns boolean language plpgsql volatile security definer set search_path = ''
+as $$
+declare ok boolean;
+begin
+  select p_password = value into ok from private.settings where key = 'romantic_password';
+  if not coalesce(ok, false) then
+    perform pg_sleep(1);  -- slows down guessing
+    return false;
+  end if;
+  return true;
+end;
+$$;
+
+-- 6. The only way visitors can create a booking
+create or replace function public.submit_booking(
+  p_relation   text,
+  p_name       text,
+  p_activities text[],
+  p_date       date,
+  p_time       time,
+  p_note       text default null,
+  p_password   text default null
+) returns uuid language plpgsql volatile security definer set search_path = ''
+as $$
+declare new_id uuid;
+begin
+  if p_relation = 'romantic' and not public.check_romantic_password(coalesce(p_password, '')) then
+    raise exception 'wrong_password';
+  end if;
+  if p_date < current_date then
+    raise exception 'date_in_past';
+  end if;
+
+  insert into public.bookings (relation, name, activities, date, time, note)
+  values (p_relation, btrim(p_name), p_activities, p_date, p_time, nullif(btrim(coalesce(p_note, '')), ''))
+  returning id into new_id;
+  return new_id;
+end;
+$$;
+
+revoke all on function public.check_romantic_password(text) from public;
+revoke all on function public.submit_booking(text, text, text[], date, time, text, text) from public;
+grant execute on function public.check_romantic_password(text) to anon, authenticated;
+grant execute on function public.submit_booking(text, text, text[], date, time, text, text) to anon, authenticated;
+grant execute on function public.is_owner() to authenticated;
