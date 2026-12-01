@@ -7,7 +7,7 @@
 <meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
@@ -146,7 +146,8 @@
       </div>
 
       <aside class="tkwrap" aria-label="Your booking pass">
-        <div class="tkscene">
+        <div class="tkscene" id="tkscene">
+          <div class="deck" aria-hidden="true"><i class="dk dk2"></i><i class="dk dk1"></i></div>
           <div class="ticket" id="ticket" tabindex="0" role="button" aria-pressed="false" aria-label="Your pass. Press to flip it over.">
             <div class="tk-inner">
               <div class="tk-face tk-front">
@@ -172,6 +173,7 @@
                 </div>
 
                 <span class="stamp" id="stamp" aria-hidden="true">Sent</span>
+                <i class="pattern" aria-hidden="true"></i>
                 <i class="glare" aria-hidden="true"></i>
               </div>
               <div class="tk-face tk-back" aria-hidden="true">
@@ -379,8 +381,8 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js?v=8"></script>
+<script src="config.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

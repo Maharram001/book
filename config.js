@@ -43,6 +43,19 @@ window.BOOKING_CONFIG = {
     "Day trip"
   ],
 
+  // Each person's pass colour: [background, text]. Anyone not listed (or "Other") gets one picked from their name.
+  personColors: {
+    Amina:      ["#ff8a3d", "#2a1000"],
+    Ilkin:      ["#2f6bff", "#ffffff"],
+    Rahman:     ["#18a072", "#ffffff"],
+    Kamal:      ["#8b5cf6", "#ffffff"],
+    Zakir:      ["#e5484d", "#ffffff"],
+    Cabrayil:   ["#0ea5b7", "#ffffff"],
+    Sona:       ["#c4b5fd", "#1e1048"],
+    Maksym:     ["#26262b", "#f5f5f7"],
+    Aleksandra: ["#ff3b6b", "#ffffff"]
+  },
+
   // Quick-pick times shown under the time field (24h, HH:MM).
   timeSlots: ["10:00", "13:00", "16:00", "19:00", "21:30"]
 };

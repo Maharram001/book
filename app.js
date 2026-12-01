@@ -9,6 +9,14 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'booking-demo-v1';
 const FRIENDS = C.friends || [], ROMANTIC = C.romantic || [], SLOTS = C.timeSlots || [];
+const PCOL = C.personColors || {};
+const EXTRA = [['#ff8a3d', '#2a1000'], ['#2f6bff', '#fff'], ['#18a072', '#fff'], ['#8b5cf6', '#fff'], ['#0ea5b7', '#fff'], ['#e5484d', '#fff'], ['#f4b400', '#231a00'], ['#ec4899', '#fff']];
+const colorOf = name => {
+  if (!name) return null;
+  if (PCOL[name]) return PCOL[name];
+  let h = 0; for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return EXTRA[h % EXTRA.length];
+};
 const DEFAULT_ACTS = { friend: C.activities || [], romantic: C.romanticActivities || C.activities || [] };
 const LS_ACTS = 'booking-demo-acts-v1';
 
@@ -196,7 +204,7 @@ const narrow = matchMedia('(max-width: 900px)');
 function bringIntoView(){
   const el = narrow.matches ? document.querySelector('.tkwrap') : $('#formcol');
   const top = el.getBoundingClientRect().top;
-  if (narrow.matches ? Math.abs(top - 80) > 30 : (top < 0 || top > innerHeight * .6)) el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  if (narrow.matches ? Math.abs(top - 92) > 30 : (top < 0 || top > innerHeight * .6)) el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 function check(step){
   if (step === 0 && !S.relation) return 'Pick Friend or Romantic.';
@@ -247,7 +255,7 @@ function render(){
 
   // names
   const names = S.relation === 'romantic' ? ROMANTIC : [...FRIENDS, 'Other'];
-  chips($('#names'), names.map(n => ['name', n, n, n === 'Other' ? S.other : (!S.other && S.name === n)]));
+  chips($('#names'), names.map(n => ['name', n, n, n === 'Other' ? S.other : (!S.other && S.name === n), n === 'Other' ? '' : `<i class="dot" style="--c:${colorOf(n)[0]}"></i>`]));
   $('#otherWrap').hidden = !S.other;
   $('#nameNext').hidden = !S.other;
 
@@ -274,11 +282,44 @@ function render(){
 }
 $('#sum').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
 
+const scene = $('#tkscene');
+let painted = null;
+// colour the pass for this person; when it changes, shuffle the deck like a stack of cards
+function paint(name){
+  const col = !name ? null : S.other ? ['#ffcc33', '#1b1500'] : colorOf(name);
+  const order = S.relation === 'romantic' ? ROMANTIC : FRIENDS;
+  const i = Math.max(0, order.indexOf(name));
+  const next = S.relation === 'romantic' ? [['#7d0f36'], ['#ffb3c6']] : [colorOf(FRIENDS[(i + 1) % FRIENDS.length] || 'a'), colorOf(FRIENDS[(i + 2) % FRIENDS.length] || 'b')];
+  scene.style.setProperty('--c1', next[0][0]); scene.style.setProperty('--c2', next[1][0]);
+  const before = painted;
+  if (col){ scene.style.setProperty('--accent', col[0]); scene.style.setProperty('--on-accent', col[1]); }
+  else { scene.style.removeProperty('--accent'); scene.style.removeProperty('--on-accent'); }
+  painted = col ? col.join() : null;
+  if (before !== painted && before !== null && !calm) shuffle(before.split(','));
+}
+function shuffle(old){
+  const front = ticket.querySelector('.tk-front');
+  const ghost = front.cloneNode(true);
+  ghost.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  ghost.classList.add('tk-ghost'); ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.setProperty('--accent', old[0]); ghost.style.setProperty('--on-accent', old[1]); ghost.style.color = old[1];
+  ghost.style.width = ticket.offsetWidth + 'px';
+  scene.appendChild(ghost);
+  ghost.animate([
+    { transform: 'translateX(0) rotateY(0deg) scale(1)', opacity: 1, zIndex: 3 },
+    { transform: 'translateX(-58%) rotateY(32deg) scale(.92)', opacity: 1, zIndex: 3, offset: .45 },
+    { transform: 'translateX(8%) rotateY(0deg) scale(.86)', opacity: 0, zIndex: 0 }
+  ], { duration: 720, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => ghost.remove();
+  ticket.animate([
+    { transform: 'translateX(34px) scale(.9) rotateY(-16deg)', opacity: .5 },
+    { transform: 'translateX(0) scale(1) rotateY(0deg)', opacity: 1 }
+  ], { duration: 640, delay: 140, easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'backwards' });
+}
 let lastName = '', lastActs = { key: null, list: [] };
 function renderTicket(){
   $('#tKind').textContent = S.relation === 'romantic' ? 'Date pass' : S.relation === 'friend' ? 'Friend pass' : 'Your pass';
   const nm = currentName() || 'You';
-  if (nm !== lastName){ $('#tName').textContent = nm; anim($('#tName'), 'flip'); lastName = nm; }
+  if (nm !== lastName){ paint(currentName()); $('#tName').textContent = nm; anim($('#tName'), 'flip'); lastName = nm; }
   const acts = [...S.acts], key = acts.join('\u0001');
   if (key !== lastActs.key){
     $('#tActs').innerHTML = acts.length ? acts.map((a, i) => `<li class="${lastActs.list.includes(a) ? '' : 'new'}" style="--i:${i}">${esc(a)}</li>`).join('') : '<li class="ph">Pick something to do</li>';
@@ -400,6 +441,13 @@ if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches){
     ticket.style.setProperty('--rx', '0deg'); ticket.style.setProperty('--ry', '0deg');
   });
 }
+ticket.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const r = ticket.getBoundingClientRect();
+  ticket.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+  ticket.style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  ticket.classList.add('touching'); clearTimeout(ticket._tt); ticket._tt = setTimeout(() => ticket.classList.remove('touching'), 900);
+});
 function flipPass(force){
   const f = typeof force === 'boolean' ? force : !ticket.classList.contains('flipped');
   ticket.classList.toggle('flipped', f);
@@ -506,7 +554,7 @@ $('#pngBtn').addEventListener('click', () => {
 $('#again').addEventListener('click', () => {
   Object.assign(S, { step: 0, seen: new Set([0]), relation: null, name: '', other: false, acts: new Set(), custom: [], date: '', time: '' });
   ['#otherName', '#custom', '#date', '#time', '#note', '#pwIn'].forEach(s => $(s).value = '');
-  ticket.classList.remove('sent'); flipPass(false);
+  ticket.classList.remove('sent'); flipPass(false); painted = null;
   $('#thanks').hidden = true; $('#form').hidden = false; $('#prog').hidden = false; document.querySelector('.bar').hidden = false;
   lastName = '';
   go(0);
@@ -555,7 +603,8 @@ function row(x, isPast){
     st !== 'pending' ? `<button type="button" data-s="pending">Mark pending</button>` : '',
     `<button type="button" class="del${D.armed === x.id ? ' armed' : ''}" data-del="1">${D.armed === x.id ? 'Confirm delete' : 'Delete'}</button>`
   ].join('');
-  return `<li class="bk${isPast ? ' past' : ''}" data-id="${id}">
+  const pc = colorOf(x.name);
+  return `<li class="bk${isPast ? ' past' : ''}" data-id="${id}" style="--pc:${pc ? pc[0] : 'var(--line)'}">
     <div class="date"><b>${esc(fmtDate(x.date, { day: 'numeric' }))}</b><span>${esc(fmtDate(x.date, { weekday: 'short' }) + ' · ' + fmtDate(x.date, { month: 'short', year: 'numeric' }))}</span><em>${esc(hhmm(x.time))}</em></div>
     <div><h3>${esc(x.name)} <span class="tag ${rel}">${rel === 'romantic' ? 'Romantic' : 'Friend'}</span><span class="tag ${st}">${st[0].toUpperCase() + st.slice(1)}</span></h3>
       <p>${esc((x.activities || []).join(' · '))}</p>
