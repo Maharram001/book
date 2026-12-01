@@ -187,8 +187,14 @@ function go(n){
   const h = pane && [...pane.querySelectorAll('h2')].find(x => x.offsetParent);
   if (h){ h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
   if (n === 1 && !S.unlocked) setTimeout(() => $('#pwIn').focus({ preventScroll: true }), 60);
-  const top = $('#formcol').getBoundingClientRect().top;
-  if (top < 0 || top > innerHeight * .6) $('#formcol').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  bringIntoView();
+}
+// phones/tablets: the pass sits above the form, so keep it in sight with the question below it
+const narrow = matchMedia('(max-width: 900px)');
+function bringIntoView(){
+  const el = narrow.matches ? document.querySelector('.tkwrap') : $('#formcol');
+  const top = el.getBoundingClientRect().top;
+  if (narrow.matches ? Math.abs(top - 80) > 30 : (top < 0 || top > innerHeight * .6)) el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 function check(step){
   if (step === 0 && !S.relation) return 'Pick Friend or Romantic.';
@@ -266,16 +272,21 @@ function render(){
 }
 $('#sum').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
 
-let lastName = '';
+let lastName = '', lastActs = { key: null, list: [] };
 function renderTicket(){
   $('#tKind').textContent = S.relation === 'romantic' ? 'Date pass' : S.relation === 'friend' ? 'Friend pass' : 'Your pass';
   const nm = currentName() || 'You';
   if (nm !== lastName){ $('#tName').textContent = nm; anim($('#tName'), 'flip'); lastName = nm; }
-  const acts = [...S.acts];
-  $('#tActs').textContent = acts.length ? acts.join(' · ') : 'Pick something to do';
+  const acts = [...S.acts], key = acts.join('\u0001');
+  if (key !== lastActs.key){
+    $('#tActs').innerHTML = acts.length ? acts.map((a, i) => `<li class="${lastActs.list.includes(a) ? '' : 'new'}" style="--i:${i}">${esc(a)}</li>`).join('') : '<li class="ph">Pick something to do</li>';
+    lastActs = { key, list: acts };
+  }
+  const note = $('#note').value.trim();
+  $('#tNote').textContent = note ? `“${note}”` : '';
   $('#tDate').textContent = fmtDate(S.date);
   $('#tTime').textContent = S.time || '—';
-  $('#tkHint').textContent = ['Your pass fills in as you go.', 'Shh, it\'s a secret.', 'Your name goes here.', 'Now the fun part.', 'Almost there.', 'Looks good. Send it!'][S.step];
+  $('#tkHint').textContent = ['Your pass fills in as you go. Tap it to flip.', 'Shh, it\'s a secret.', 'Your name goes here.', 'Now the fun part.', 'Almost there.', 'Looks good. Send it!'][S.step];
 }
 
 function quickDays(){
@@ -370,6 +381,32 @@ $('#slots').addEventListener('click', e => {
   S.time = b.dataset.slot; $('#time').value = S.time; render(); pop();
 });
 $('#form').addEventListener('input', () => { $('#formErr').textContent = ''; });
+$('#note').addEventListener('input', renderTicket);
+
+/* ── the pass: tilt + glare on desktop, flip anywhere ── */
+if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches){
+  ticket.addEventListener('pointermove', e => {
+    const r = ticket.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    ticket.classList.add('tilting');
+    ticket.style.setProperty('--ry', ((px - .5) * 18).toFixed(2) + 'deg');
+    ticket.style.setProperty('--rx', ((.5 - py) * 14).toFixed(2) + 'deg');
+    ticket.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+    ticket.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+  });
+  ticket.addEventListener('pointerleave', () => {
+    ticket.classList.remove('tilting');
+    ticket.style.setProperty('--rx', '0deg'); ticket.style.setProperty('--ry', '0deg');
+  });
+}
+function flipPass(force){
+  const f = typeof force === 'boolean' ? force : !ticket.classList.contains('flipped');
+  ticket.classList.toggle('flipped', f);
+  ticket.setAttribute('aria-pressed', String(f));
+  ticket.querySelector('.tk-front').setAttribute('aria-hidden', String(f));
+  ticket.querySelector('.tk-back').setAttribute('aria-hidden', String(!f));
+}
+ticket.addEventListener('click', () => flipPass());
+ticket.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flipPass(); } });
 
 /* ── step 4: send ── */
 $('#form').addEventListener('submit', async e => {
@@ -381,7 +418,8 @@ $('#form').addEventListener('submit', async e => {
     await store.submit({ relation: S.relation, name: currentName(), activities: [...S.acts], date: S.date, time: S.time, note: $('#note').value.trim() }, S.relation === 'romantic' ? S.pw : '');
     $('#form').hidden = true; $('#prog').hidden = true; document.querySelector('.bar').hidden = true;
     $('#thanks').hidden = false; anim($('#thanks'), 'in-f'); $('#thanks').focus({ preventScroll: true });
-    ticket.classList.add('sent'); prepSave();
+    bringIntoView();
+    flipPass(false); ticket.classList.add('sent'); prepSave();
     $('#tkHint').textContent = 'See you soon.';
     burst(ticket, S.relation === 'romantic' ? 'heart' : 'dot', 40, 220);
     setTimeout(() => burst($('#thanks .tick'), S.relation === 'romantic' ? 'heart' : 'spark', 18, 140), 250);
@@ -425,18 +463,36 @@ $('#pngBtn').addEventListener('click', () => {
   const W = 900, H = 1300, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d'), rom = S.relation === 'romantic';
   const band = rom ? '#7d0f36' : '#2b3bd6', acc = rom ? '#ff3b6b' : '#ffcc33', ink = rom ? '#ffffff' : '#1b1500';
-  const head = '"Archivo", "Arial Narrow", sans-serif', body = '"Inter", system-ui, sans-serif';
+  const head = '"Zodiak", Georgia, serif', body = '"Switzer", system-ui, sans-serif';
   x.fillStyle = band; x.fillRect(0, 0, W, H);
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
   x.fillStyle = acc; rr(60, 60, W - 120, H - 120, 48); x.fill();
   x.fillStyle = ink; x.font = `600 34px ${body}`; x.fillText(rom ? 'Date pass' : 'Friend pass', 110, 150);
   x.textAlign = 'right'; x.globalAlpha = .75; x.fillText('with ' + (C.ownerName || 'Maharram'), W - 110, 150); x.globalAlpha = 1; x.textAlign = 'left';
   const wrap = (txt, X, Y, maxW, lh, maxLines) => { const words = txt.split(' '); let line = '', n = 0; for (const w of words){ const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line){ x.fillText(line, X, Y); Y += lh; line = w; if (++n >= maxLines - 1) break; } else line = t; } x.fillText(line, X, Y); return Y; };
-  let fs = 130; x.font = `900 ${fs}px ${head}`; while (x.measureText(currentName()).width > W - 220 && fs > 60){ fs -= 6; x.font = `900 ${fs}px ${head}`; }
+  let fs = 130; x.font = `800 ${fs}px ${head}`; while (x.measureText(currentName()).width > W - 220 && fs > 60){ fs -= 6; x.font = `800 ${fs}px ${head}`; }
   x.fillText(currentName(), 110, 330);
-  x.font = `500 42px ${body}`; wrap([...S.acts].join(' · '), 110, 420, W - 220, 56, 4);
+  x.font = `600 32px ${body}`; x.strokeStyle = ink; x.lineWidth = 3;
+  let px = 110, py = 390;
+  for (const a of [...S.acts]){
+    const w = x.measureText(a).width + 44;
+    if (px + w > W - 110){ px = 110; py += 68; }
+    if (py > 600) break;
+    rr(px, py, w, 54, 27); x.stroke(); x.fillText(a, px + 22, py + 37); px += w + 12;
+  }
   const cut = 760; x.strokeStyle = ink; x.lineWidth = 4; x.setLineDash([16, 14]); x.beginPath(); x.moveTo(90, cut); x.lineTo(W - 90, cut); x.stroke(); x.setLineDash([]);
   x.fillStyle = band; [60, W - 60].forEach(cx => { x.beginPath(); x.arc(cx, cut, 30, 0, Math.PI * 2); x.fill(); });
+  { // sticker on the perforation
+    const sx = W / 2 + 40, sy = cut, sr = 80, txt = 'Book time · with ' + (C.ownerName || 'Maharram') + ' · ';
+    x.save(); x.translate(sx, sy); x.rotate(-0.2);
+    x.fillStyle = band; x.beginPath(); x.arc(0, 0, sr, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff'; x.font = `600 16px ${body}`;
+    const stepA = Math.PI * 2 / txt.length;
+    [...txt].forEach((ch, i) => { x.save(); x.rotate(i * stepA); x.fillText(ch, -x.measureText(ch).width / 2, -sr + 24); x.restore(); });
+    x.scale(1.5, 1.5); x.translate(-50, -50);
+    x.fill(new Path2D(rom ? 'M50 64S35 55 35 45.5C35 41 38.5 38 42 38c3 0 5.5 1.7 8 4.6 2.5-2.9 5-4.6 8-4.6 3.5 0 7 3 7 7.5C65 55 50 64 50 64z' : 'M50 33l4.6 12.4L67 50l-12.4 4.6L50 67l-4.6-12.4L33 50l12.4-4.6z'));
+    x.restore(); x.fillStyle = ink;
+  }
   x.fillStyle = ink; x.font = `500 30px ${body}`; x.globalAlpha = .75; x.fillText('Date', 110, 840); x.textAlign = 'right'; x.fillText('Time', W - 110, 840); x.textAlign = 'left'; x.globalAlpha = 1;
   x.font = `800 60px ${head}`; x.fillText(fmtDate(S.date), 110, 910); x.textAlign = 'right'; x.fillText(S.time, W - 110, 910); x.textAlign = 'left';
   let seed = [...(currentName() + S.date + S.time)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
@@ -448,7 +504,7 @@ $('#pngBtn').addEventListener('click', () => {
 $('#again').addEventListener('click', () => {
   Object.assign(S, { step: 0, seen: new Set([0]), relation: null, name: '', other: false, acts: new Set(), custom: [], date: '', time: '' });
   ['#otherName', '#custom', '#date', '#time', '#note', '#pwIn'].forEach(s => $(s).value = '');
-  ticket.classList.remove('sent');
+  ticket.classList.remove('sent'); flipPass(false);
   $('#thanks').hidden = true; $('#form').hidden = false; $('#prog').hidden = false; document.querySelector('.bar').hidden = false;
   lastName = '';
   go(0);

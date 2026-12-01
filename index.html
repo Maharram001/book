@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book time with Maharram</title>
 <meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
@@ -147,21 +146,48 @@
       </div>
 
       <aside class="tkwrap" aria-label="Your booking pass">
-        <div class="ticket" id="ticket">
-          <div class="tk-top">
-            <span id="tKind">Your pass</span>
-            <span class="tk-host">with Maharram</span>
+        <div class="tkscene">
+          <div class="ticket" id="ticket" tabindex="0" role="button" aria-pressed="false" aria-label="Your pass. Press to flip it over.">
+            <div class="tk-inner">
+              <div class="tk-face tk-front">
+                <div class="tk-main">
+                  <div class="tk-top">
+                    <span class="tk-kind" id="tKind">Your pass</span>
+                    <span class="tk-host">with Maharram</span>
+                  </div>
+                  <p class="tk-name" id="tName">You</p>
+                  <ul class="tk-acts" id="tActs"><li class="ph">Pick something to do</li></ul>
+                </div>
+                <div class="tk-stub">
+                  <div class="tk-cell"><small>Date</small><b id="tDate">—</b></div>
+                  <div class="tk-cell"><small>Time</small><b id="tTime">—</b></div>
+                  <i class="barcode" aria-hidden="true"><i class="scan"></i></i>
+                  <svg class="sticker" viewBox="0 0 100 100" aria-hidden="true">
+                    <defs><path id="ring" d="M50 50m-35 0a35 35 0 1 1 70 0a35 35 0 1 1-70 0"/></defs>
+                    <circle cx="50" cy="50" r="48"/>
+                    <g class="spin"><text><textPath href="#ring">Book time · with Maharram · Book time ·</textPath></text></g>
+                    <path class="g-star" d="M50 33l4.6 12.4L67 50l-12.4 4.6L50 67l-4.6-12.4L33 50l12.4-4.6z"/>
+                    <path class="g-heart" d="M50 64S35 55 35 45.5C35 41 38.5 38 42 38c3 0 5.5 1.7 8 4.6 2.5-2.9 5-4.6 8-4.6 3.5 0 7 3 7 7.5C65 55 50 64 50 64z"/>
+                  </svg>
+                </div>
+
+                <span class="stamp" id="stamp" aria-hidden="true">Sent</span>
+                <i class="glare" aria-hidden="true"></i>
+              </div>
+              <div class="tk-face tk-back" aria-hidden="true">
+                <span class="tk-kind">The small print</span>
+                <ul class="fine">
+                  <li>Good for one great time with Maharram.</li>
+                  <li>Snacks are not guaranteed but very likely.</li>
+                  <li>Reply within 1–2 business days.</li>
+                </ul>
+                <p class="tk-note" id="tNote"></p>
+                <span class="flipnote">Tap to flip back</span>
+              </div>
+            </div>
           </div>
-          <p class="tk-name" id="tName">You</p>
-          <p class="tk-acts" id="tActs">Pick something to do</p>
-          <div class="tk-stub">
-            <div><small>Date</small><b id="tDate">—</b></div>
-            <div><small>Time</small><b id="tTime">—</b></div>
-            <i class="barcode" aria-hidden="true"></i>
-          </div>
-          <span class="stamp" id="stamp" aria-hidden="true">Sent</span>
         </div>
-        <p class="tk-hint" id="tkHint">Your pass fills in as you go.</p>
+        <p class="tk-hint" id="tkHint">Your pass fills in as you go. Tap it to flip.</p>
       </aside>
     </div>
   </section>
@@ -174,34 +200,80 @@
         <div class="avatar" aria-hidden="true">M</div>
         <div>
           <h3>Who I am</h3>
-          <p>I'm Maharram. I design and build things: products, apps and characters, mostly in Figma first and in code right after. When I'm not doing that, I'd rather be out with the people on this list.</p>
+          <p>I'm Maharram Hasanli, a product designer and film photographer. I moved to Kraków at the end of 2024 and work with people all over the world. My rule for design is simple: function first, aesthetics sharp. My rule for life: embrace the chaos, that's where the best ideas come from.</p>
         </div>
       </div>
 
       <h3>What I do</h3>
       <div class="cards">
-        <article class="card">
-          <h4>Hey Mike</h4>
-          <p>Part of the team behind Mike-1, the AI legal agent from Index Law.</p>
+        <article class="card c-design">
+          <span class="tag2">Day job</span>
+          <h4>Product design</h4>
+          <p>I design digital products for AI, tech and fintech. Right now that includes Mike-1, the AI legal agent behind Hey Mike from Index Law.</p>
           <a href="https://usemike.com" rel="noopener">usemike.com</a>
         </article>
-        <article class="card">
-          <h4>My Little Tasks</h4>
-          <p>My own macOS menu bar app for tasks and notes. I design it in Figma and build it myself.</p>
+        <article class="card c-studio">
+          <span class="tag2">Coming soon</span>
+          <h4>A design studio</h4>
+          <p>I'm building a studio for founders, VCs and creatives. Fast, clear, impactful.</p>
+          <a href="https://maharram.xyz" rel="noopener">maharram.xyz</a>
+        </article>
+        <article class="card c-film">
+          <span class="tag2">On film</span>
+          <h4>Film photography</h4>
+          <p>Minolta SRT101, Yashica Electro and Zenit ET, loaded with Portra, Gold, Ektar or Cinestill. Series from Florence to Kotor, 194 photos on Unsplash.</p>
+          <a href="https://unsplash.com/@maharram" rel="noopener">unsplash.com/@maharram</a>
+        </article>
+        <article class="card c-words">
+          <span class="tag2">For fun</span>
+          <h4>Song translation</h4>
+          <p>221 song translations, mostly English to Azerbaijani. Moby · Tyler, The Creator · King Crimson · Sade · Michael Kiwanuka, and more.</p>
+          <a href="https://lyricstranslate.com/en/translator/maharram" rel="noopener">LyricsTranslate</a>
+        </article>
+        <article class="card c-side">
+          <span class="tag2">Side projects</span>
+          <h4>Little things I build</h4>
+          <p>My Little Tasks, a macOS menu bar app for tasks and notes, and Blobkin, a cast of 2D characters with monocles and briefcases.</p>
           <a href="https://github.com/Maharram001" rel="noopener">github.com/Maharram001</a>
         </article>
-        <article class="card">
-          <h4>Blobkin</h4>
-          <p>A cast of 2D characters: a small legal team with monocles, mustaches and briefcases.</p>
+        <article class="card c-music">
+          <span class="tag2">Where it started</span>
+          <h4>Music first</h4>
+          <p>I started designing out of necessity, making cover art for my own music samples. These days I keep a playlist for walks along the Vistula.</p>
         </article>
       </div>
 
-      <h3>Good to know</h3>
-      <ul class="facts">
-        <li><b>Replies</b><span>I answer every booking within 1–2 business days.</span></li>
-        <li><b>Plans</b><span>Pick more than one thing — dinner and a rave is a valid evening.</span></li>
-        <li><b>Not on the list?</b><span>Choose “Other” and type your name.</span></li>
-        <li><b>Find me</b><span><a href="https://github.com/Maharram001" rel="noopener">GitHub</a></span></li>
+      <div class="two">
+        <div>
+          <h3>How I got here</h3>
+          <ol class="path">
+            <li><b>Cover art</b><span>Designing sleeves for my own music samples.</span></li>
+            <li><b>Bank VTB Azerbaijan</b><span>Internet banking, mobile banking and product design.</span></li>
+            <li><b>Vitanur</b><span>Led the visual identity as it moved from consulting agency to SaaS.</span></li>
+            <li><b>Kraków, late 2024</b><span>New city, new studio in the works.</span></li>
+          </ol>
+        </div>
+        <div>
+          <h3>Good to know</h3>
+          <ul class="facts">
+            <li><b>Based in</b><span>Kraków, Poland</span></li>
+            <li><b>Languages</b><span>Azerbaijani, English, a little Finnish</span></li>
+            <li><b>Replies</b><span>Every booking, within 1–2 business days</span></li>
+            <li><b>Email</b><span><a href="mailto:hey@maharram.xyz">hey@maharram.xyz</a></span></li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Find me</h3>
+      <ul class="links">
+        <li><a href="https://maharram.xyz" rel="noopener">Website</a></li>
+        <li><a href="https://www.instagram.com/itsnotmaharram/" rel="noopener">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/in/uxbymaharram/" rel="noopener">LinkedIn</a></li>
+        <li><a href="https://x.com/uxbymaharram" rel="noopener">X</a></li>
+        <li><a href="https://www.facebook.com/MaharramHasanli001/" rel="noopener">Facebook</a></li>
+        <li><a href="https://unsplash.com/@maharram" rel="noopener">Unsplash</a></li>
+        <li><a href="https://layers.to/maharram" rel="noopener">Layers</a></li>
+        <li><a href="https://lyricstranslate.com/en/translator/maharram" rel="noopener">LyricsTranslate</a></li>
       </ul>
     </div>
   </section>
@@ -273,8 +345,8 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
