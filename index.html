@@ -20,6 +20,9 @@
 
 <main id="main">
   <section class="hero band" id="book">
+    <div class="floaties" aria-hidden="true">
+      <i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i>
+    </div>
     <div class="wrap">
       <h1>Book time with Maharram</h1>
       <p class="lede">Tell me who you are, what you'd like to do and when. I'll get back to you within 1–2 business days.</p>
@@ -28,61 +31,101 @@
 
   <section class="band booking">
     <div class="wrap grid">
-      <div class="formcol">
+      <div class="formcol" id="formcol">
+        <ol class="prog" id="prog" aria-label="Booking steps">
+          <li><button type="button" data-go="0"><i></i><span>Who</span></button></li>
+          <li><button type="button" data-go="1"><i></i><span>Name</span></button></li>
+          <li><button type="button" data-go="2"><i></i><span>Plans</span></button></li>
+          <li><button type="button" data-go="3"><i></i><span>When</span></button></li>
+          <li><button type="button" data-go="4"><i></i><span>Send</span></button></li>
+        </ol>
+        <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+
         <form id="form" novalidate>
-          <fieldset class="step">
-            <legend><span class="n">1</span>Who's booking?</legend>
+          <section class="pane" data-step="0">
+            <h2 class="q">Who's booking?</h2>
+            <p class="sub2">Pick one and we'll go from there.</p>
             <div class="rel">
-              <button type="button" class="relbtn" data-rel="friend" aria-pressed="false"><b>Friend</b><span>Hang out, play, eat, explore</span></button>
-              <button type="button" class="relbtn" data-rel="romantic" aria-pressed="false"><b>Romantic</b><span>Password needed</span></button>
+              <button type="button" class="relbtn" data-rel="friend" aria-pressed="false">
+                <svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="18" r="8"/><circle cx="32" cy="20" r="7"/><path d="M5 40c1-8 7-12 13-12s12 4 13 12z"/><path d="M27 40c.6-6 4-9 8-9 5 0 8 4 9 9z"/></svg>
+                <b>Friend</b><span>Hang out, play, eat, explore</span>
+              </button>
+              <button type="button" class="relbtn" data-rel="romantic" aria-pressed="false">
+                <svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 41S6 30 6 17.5C6 11 11 7 16 7c3.6 0 6.4 2 8 5 1.6-3 4.4-5 8-5 5 0 10 4 10 10.5C42 30 24 41 24 41z"/></svg>
+                <b>Romantic</b><span id="romSub">Password needed</span>
+              </button>
             </div>
             <div class="pw" id="pw" hidden>
-              <label for="pwIn">Password</label>
-              <div class="row">
-                <input id="pwIn" type="password" autocomplete="off" enterkeyhint="go">
-                <button type="button" id="pwBtn" class="btn">Unlock</button>
+              <svg class="lock" id="lock" viewBox="0 0 32 40" aria-hidden="true"><path class="shackle" d="M9 18v-6a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><rect x="4" y="17" width="24" height="19" rx="5"/></svg>
+              <div class="pwbody">
+                <label for="pwIn">Psst, what's the password?</label>
+                <div class="row">
+                  <input id="pwIn" type="password" autocomplete="off" enterkeyhint="go">
+                  <button type="button" id="pwBtn" class="btn">Unlock</button>
+                </div>
+                <p class="err" id="pwErr" aria-live="polite"></p>
               </div>
-              <p class="err" id="pwErr" aria-live="polite"></p>
             </div>
-          </fieldset>
+          </section>
 
-          <div id="rest" hidden>
-            <fieldset class="step">
-              <legend><span class="n">2</span>Your name</legend>
-              <div class="chips" id="names"></div>
-              <input id="otherName" class="other" placeholder="Type your name" maxlength="60" autocomplete="given-name" hidden>
-            </fieldset>
+          <section class="pane" data-step="1" hidden>
+            <h2 class="q">What's your name?</h2>
+            <p class="sub2">Tap yours.</p>
+            <div class="chips" id="names"></div>
+            <div class="otherwrap" id="otherWrap" hidden>
+              <input id="otherName" placeholder="Type your name" maxlength="60" autocomplete="given-name" enterkeyhint="next">
+            </div>
+            <div class="nav">
+              <button type="button" class="back" data-back>Back</button>
+              <button type="button" class="btn next" data-next id="nameNext" hidden>Continue</button>
+            </div>
+          </section>
 
-            <fieldset class="step">
-              <legend><span class="n">3</span>What do you want to do?</legend>
-              <p class="hint">Pick as many as you like, or add your own.</p>
-              <div class="chips" id="acts"></div>
-              <div class="row add">
-                <input id="custom" placeholder="Something else…" maxlength="60" enterkeyhint="done">
-                <button type="button" class="btn ghost" id="addBtn">Add</button>
-              </div>
-            </fieldset>
+          <section class="pane" data-step="2" hidden>
+            <h2 class="q" id="qPlans">What do you want to do?</h2>
+            <p class="sub2">Pick as many as you like, or add your own.</p>
+            <div class="chips" id="acts"></div>
+            <div class="row add">
+              <input id="custom" placeholder="Something else…" maxlength="60" enterkeyhint="done">
+              <button type="button" class="btn ghost" id="addBtn">Add</button>
+            </div>
+            <div class="nav">
+              <button type="button" class="back" data-back>Back</button>
+              <button type="button" class="btn next" data-next>Next <span class="cnt" id="actCnt"></span></button>
+            </div>
+          </section>
 
-            <fieldset class="step">
-              <legend><span class="n">4</span>When?</legend>
-              <div class="when">
-                <label>Date<input type="date" id="date" required></label>
-                <label>Time<input type="time" id="time" step="900" required></label>
-              </div>
-              <div class="chips small" id="slots" aria-label="Quick times"></div>
-            </fieldset>
+          <section class="pane" data-step="3" hidden>
+            <h2 class="q">When works for you?</h2>
+            <p class="sub2">Pick a day and a time.</p>
+            <div class="chips small" id="days" aria-label="Quick days"></div>
+            <div class="when">
+              <label>Date<input type="date" id="date" required></label>
+              <label>Time<input type="time" id="time" step="900" required></label>
+            </div>
+            <div class="chips small" id="slots" aria-label="Quick times"></div>
+            <div class="nav">
+              <button type="button" class="back" data-back>Back</button>
+              <button type="button" class="btn next" data-next>Next</button>
+            </div>
+          </section>
 
-            <fieldset class="step">
-              <legend><span class="n">5</span>Anything else? <span class="opt">Optional</span></legend>
-              <textarea id="note" rows="3" maxlength="500" placeholder="Where, who else is coming, ideas…"></textarea>
-            </fieldset>
+          <section class="pane" data-step="4" hidden>
+            <h2 class="q" id="qSend">Anything else?</h2>
+            <p class="sub2">Optional: where, who else is coming, ideas.</p>
+            <textarea id="note" rows="3" maxlength="500" placeholder="Write a little note…"></textarea>
+            <dl class="sum" id="sum"></dl>
+            <div class="nav">
+              <button type="button" class="back" data-back>Back</button>
+              <button class="btn big" id="submit" type="submit">Send booking</button>
+            </div>
+          </section>
 
-            <p class="err" id="formErr" aria-live="polite"></p>
-            <button class="btn big" id="submit" type="submit">Submit booking</button>
-          </div>
+          <p class="err" id="formErr" aria-live="polite"></p>
         </form>
 
         <div class="thanks" id="thanks" hidden tabindex="-1">
+          <svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
           <h2>Booking sent</h2>
           <p>Thank you for submitting, we will consider your application and get back to you within 1-2 business days.</p>
           <button class="btn" id="again" type="button">Book something else</button>
@@ -102,7 +145,9 @@
             <div><small>Time</small><b id="tTime">—</b></div>
             <i class="barcode" aria-hidden="true"></i>
           </div>
+          <span class="stamp" id="stamp" aria-hidden="true">Sent</span>
         </div>
+        <p class="tk-hint" id="tkHint">Your pass fills in as you go.</p>
       </aside>
     </div>
   </section>
