@@ -30,7 +30,7 @@ a{color:inherit}
 .demo{margin:0;padding:10px max(5vw,16px);background:#ffe9a8;color:#3b2c00;font-size:14px}
 .demo code{font-size:13px}
 
-.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px max(5vw,16px);background:var(--band);color:var(--band-ink);transition:background .4s}
+.top{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 0 var(--band);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px max(5vw,16px);background:var(--band);color:var(--band-ink);transition:background .4s}
 .logo{font:800 22px/1 var(--head);text-decoration:none}
 .top nav{display:flex;gap:6px}
 .top nav a{padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:500}
@@ -536,12 +536,16 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
 .fest svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fest.pop{animation:chipPop .45s cubic-bezier(.3,1.7,.5,1)}
 body[data-festive=off] .fest{opacity:.75}
-.lights{position:absolute;left:0;right:0;top:100%;height:36px;pointer-events:none;overflow:hidden}
+.lights{position:absolute;left:0;right:0;top:100%;height:36px;pointer-events:none;overflow-x:clip;overflow-y:visible}
 .lights svg{position:absolute;left:0;top:0}
 .lights path{fill:none;stroke:#1a1d2b;stroke-width:1.6;opacity:.8}
-.bulb{position:absolute;width:9px;height:14px;margin-left:-4.5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);rotate:var(--r);transform-origin:50% -2px;box-shadow:0 0 6px 1px var(--c),0 0 18px 4px var(--c);animation:twinkle 2.4s ease-in-out var(--d) infinite, sway 3.6s ease-in-out var(--d) infinite}
+.bulb{position:absolute;width:9px;height:14px;margin-left:-4.5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);rotate:var(--r);transform-origin:50% -2px;animation:sway 3.6s ease-in-out var(--d) infinite,bulbDim 2.4s ease-in-out var(--d) infinite}
 .bulb::before{content:"";position:absolute;left:1.5px;top:-4px;width:6px;height:5px;border-radius:1.5px;background:#2a2d3a}
-@keyframes twinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.8);box-shadow:0 0 2px 0 var(--c)}}
+/* soft round halo instead of a box-shadow, so nothing gets cropped into rectangles */
+.bulb::after{content:"";position:absolute;left:50%;top:60%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle,var(--c) 0,color-mix(in srgb,var(--c) 45%,transparent) 22%,transparent 68%);opacity:.75;pointer-events:none;animation:glow 2.4s ease-in-out var(--d) infinite}
+.bulb{box-shadow:inset 0 -3px 4px rgba(0,0,0,.18),inset 0 2px 2px rgba(255,255,255,.45)}
+@keyframes bulbDim{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes glow{0%,100%{opacity:.8;transform:scale(1)}50%{opacity:.15;transform:scale(.7)}}
 @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .fest-badge{display:inline-flex;align-items:center;gap:8px;margin:16px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-weight:600;font-size:15px}
 body[data-festive=christmas] .fest-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:#2fd06b;box-shadow:12px 0 #ff3b3b,24px 0 #ffcc33;margin-right:24px;animation:twinkle 1.6s infinite}
@@ -555,7 +559,7 @@ body:not([data-festive=off]) .hero{padding-top:clamp(44px,5vw,60px)}
   .lights{height:30px}
 }
 @media (prefers-reduced-motion:reduce){
-  .bulb{animation:none}
+  .bulb,.bulb::after{animation:none}
 }
 
 /* ───────── phones: calmer, app-like layout ───────── */
