@@ -135,3 +135,45 @@ end;
 $$;
 revoke all on function public.get_activities(text, text) from public;
 grant execute on function public.get_activities(text, text) to anon, authenticated;
+
+-- 8. Email me when a new booking arrives (sent by the database via Resend).
+--    Stays silent until a Resend API key is saved in the Vault as 'resend_api_key':
+--      select vault.create_secret('re_...your key...', 'resend_api_key');
+create extension if not exists pg_net with schema extensions;
+
+create or replace function private.h(t text) returns text language sql immutable set search_path = ''
+as $$ select replace(replace(replace(replace(coalesce(t, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;') $$;
+
+create or replace function private.notify_new_booking() returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare k text; owner text; html text;
+begin
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'resend_api_key' limit 1;
+  if k is null then return new; end if;
+  select value into owner from private.settings where key = 'owner_email';
+  html := '<div style="font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;color:#12131c">'
+    || '<p style="margin:0 0 6px;color:#596074">New booking waiting for you</p>'
+    || '<h2 style="margin:0 0 14px;font-size:24px">' || private.h(new.name) || ' wants to book time with you</h2>'
+    || '<p style="margin:0 0 14px"><b>Type:</b> ' || case when new.relation = 'romantic' then 'Romantic' else 'Friend' end
+    || '<br><b>Plans:</b> ' || private.h(array_to_string(new.activities, ' · '))
+    || '<br><b>When:</b> ' || to_char(new.date, 'FMDay, FMDD FMMonth YYYY') || ' at ' || to_char(new.time, 'HH24:MI') || '</p>'
+    || case when new.note is not null then '<p style="margin:0 0 14px"><b>Note:</b> ' || private.h(new.note) || '</p>' else '' end
+    || '<p style="margin:18px 0 0"><a href="https://maharram001.github.io/book/#dashboard" style="display:inline-block;background:#2b3bd6;color:#ffffff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:600">Open dashboard to accept or decline</a></p></div>';
+  perform net.http_post(
+    url := 'https://api.resend.com/emails',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json'),
+    body := jsonb_build_object(
+      'from', 'Bookings <onboarding@resend.dev>',
+      'to', jsonb_build_array(owner),
+      'subject', 'New booking: ' || new.name || ' · ' || array_to_string(new.activities, ', '),
+      'html', html)
+  );
+  return new;
+exception when others then
+  return new; -- never lose a booking because of an email problem
+end;
+$$;
+
+drop trigger if exists booking_email on public.bookings;
+create trigger booking_email after insert on public.bookings
+  for each row execute function private.notify_new_booking();
