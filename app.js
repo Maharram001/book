@@ -134,6 +134,8 @@ const SHAPES = {
   spark: '<svg viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>',
   dot: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="9" rx="2"/></svg>'
 };
+let fx;
+const fxLayer = () => { if (!fx){ fx = document.createElement('div'); fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true'); document.body.appendChild(fx); } return fx; };
 function burst(from, kind, n, spread){
   if (calm || !from) return;
   const r = from.getBoundingClientRect();
@@ -147,7 +149,7 @@ function burst(from, kind, n, spread){
     p.style.width = p.style.height = size + 'px';
     p.style.left = (r.left + r.width / 2 + (Math.random() - .5) * r.width * .6) + 'px';
     p.style.top = (r.top + r.height / 2) + 'px';
-    document.body.appendChild(p);
+    fxLayer().appendChild(p);
     const a = Math.random() * Math.PI * 2, d = spread * (.5 + Math.random() * .7);
     const dx = Math.cos(a) * d, dy = Math.sin(a) * d - spread * .6;
     p.animate([
@@ -636,6 +638,34 @@ document.querySelectorAll('.alist').forEach(box => {
     if (rm){ AL[k].splice(+rm.dataset.rmi, 1); renderLists(); saveList(k); }
   });
 });
+
+/* ───────── vibe together ───────── */
+{
+  const sec = $('#vibe'), tabs = [...document.querySelectorAll('.moods [role=tab]')];
+  const pick = (t, focus) => {
+    if (t.getAttribute('aria-selected') === 'true'){ if (focus) t.focus(); return; }
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; });
+    sec.dataset.mood = t.dataset.mood;
+    const id = t.dataset.pl, label = t.querySelector('span').textContent;
+    const f = $('#vframe');
+    f.src = `https://open.spotify.com/embed/playlist/${id}?utm_source=generator${t.dataset.theme ? '&theme=' + t.dataset.theme : ''}`;
+    f.title = 'Spotify playlist: ' + label;
+    $('#vopen').href = 'https://open.spotify.com/playlist/' + id;
+    $('#vplayer').setAttribute('aria-labelledby', t.id);
+    anim($('#vplayer'), 'swap'); anim(document.querySelector('.vinyl'), 'bump');
+    burst(t, t.dataset.mood === 'dark' ? 'dot' : 'spark', 8, 70);
+    if (focus) t.focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', e => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (k){ e.preventDefault(); pick(tabs[(i + k + tabs.length) % tabs.length], true); }
+      if (e.key === 'Home'){ e.preventDefault(); pick(tabs[0], true); }
+      if (e.key === 'End'){ e.preventDefault(); pick(tabs[tabs.length - 1], true); }
+    });
+  });
+}
 
 /* ───────── routing ───────── */
 function route(){

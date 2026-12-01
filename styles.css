@@ -17,7 +17,7 @@ LAYOUT: band hero, form column + sticky ticket, about band, dashboard as a list 
 body[data-mode=friend]{--accent:#ffcc33;--on-accent:#1b1500}
 body[data-mode=romantic]{--band:#7d0f36;--accent:#ff3b6b;--on-accent:#fff;--focus:#e0245e}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
+html{scroll-padding-top:72px;scroll-behavior:smooth;overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
 h1,h2,h3,h4{font-family:var(--head);font-weight:700;line-height:1.05;letter-spacing:-.015em;margin:0;text-wrap:balance}
 a{color:inherit}
@@ -336,6 +336,42 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
   .ticket.sent .stamp{opacity:.92;transform:rotate(-14deg)}
 }
 
+/* vibe together */
+.vibe{--vb:#ffcc33;--vi:#1b1500;--vl:#2b3bd6;background:var(--vb);color:var(--vi);transition:background-color .6s ease,color .6s ease}
+.vibe[data-mood=dark]{--vb:#17142b;--vi:#f1ecff;--vl:#8a7dff}
+.vibe[data-mood=doing]{--vb:#7ee0b0;--vi:#05230f;--vl:#ff3b6b}
+.vibe[data-mood=gold]{--vb:#e9c46a;--vi:#2a1d00;--vl:#7d0f36}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:22px}
+.vibe h2{font-size:clamp(34px,5vw,56px);font-weight:800}
+.vlede{margin:8px 0 0;font-size:18px;opacity:.85}
+.vinyl{flex:none;position:relative;width:clamp(84px,12vw,132px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#111 0 18%,transparent 18.5%),repeating-radial-gradient(circle,#1a1a1a 0 2px,#262626 2px 4px);box-shadow:0 14px 28px -12px rgba(0,0,0,.5),inset 0 0 0 3px #0c0c0c;animation:spin 5s linear infinite}
+.vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 10%,rgba(255,255,255,.14) 14%,transparent 20% 60%,rgba(255,255,255,.1) 64%,transparent 70%)}
+.vinyl .label{position:absolute;inset:32%;border-radius:50%;background:var(--vl);transition:background-color .6s;box-shadow:inset 0 0 0 4px rgba(0,0,0,.15)}
+.vinyl .label::after{content:"";position:absolute;inset:42%;border-radius:50%;background:#111}
+.vibe:hover .vinyl{animation-duration:2.2s}
+.vinyl.bump{animation:spin 5s linear infinite,bump .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes bump{40%{scale:1.12}}
+.moods{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.moods button{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 18px 0 14px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:600 16px var(--body);cursor:pointer;transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .3s,color .3s}
+.moods svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.moods button:hover{transform:translateY(-3px)}
+.moods button:hover svg{transform:rotate(-18deg) scale(1.15)}
+.moods button[aria-selected=true]{background:var(--vi);color:var(--vb)}
+.moods button[aria-selected=true] svg{animation:moodIn .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes moodIn{from{transform:scale(.3) rotate(-90deg)}}
+.moods button:focus-visible{outline:3px solid var(--vi);outline-offset:3px}
+.player{border-radius:16px;overflow:hidden;box-shadow:0 22px 44px -26px rgba(0,0,0,.55);background:rgba(0,0,0,.12);min-height:352px}
+.player iframe{display:block;border:0}
+.player.swap{animation:inF .45s cubic-bezier(.2,.8,.2,1)}
+.vopen{margin:14px 0 0}
+.vopen a{font-weight:600}
+.vopen a::after{content:" ↗"}
+@media (max-width:600px){
+  .moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .moods button{justify-content:flex-start;font-size:14.5px;padding:0 12px;gap:8px}
+  .vlede{font-size:16px}
+}
+
 /* about: playful cards */
 .about h3{margin-top:8px}
 .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -373,7 +409,8 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
 @media (max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
 @media (max-width:600px){.cards{grid-template-columns:1fr}}
 
-.pt{position:fixed;z-index:50;pointer-events:none}
+.fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}
+.pt{position:absolute;pointer-events:none}
 .pt svg{display:block;width:100%;height:100%;fill:currentColor}
 
 @media (max-width:600px){
@@ -428,7 +465,8 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
   .bk{grid-template-columns:72px minmax(0,1fr)}
   .acts2{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
   .date b{font-size:34px}
-  .top nav a{padding:10px 8px}
+  .top nav a{padding:10px 7px;font-size:15px}
+  .top nav{gap:0}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}

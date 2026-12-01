@@ -7,14 +7,14 @@
 <meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
 
 <header class="top">
   <a class="logo" href="#book">Maharram</a>
-  <nav><a href="#book">Book</a><a href="#about">About me</a></nav>
+  <nav><a href="#book">Book</a><a href="#vibe">Vibe</a><a href="#about">About me</a></nav>
 </header>
 
 <main id="main">
@@ -192,6 +192,40 @@
     </div>
   </section>
 
+  <section class="band vibe" id="vibe" data-mood="good">
+    <div class="wrap">
+      <div class="vhead">
+        <div>
+          <h2>Vibe together</h2>
+          <p class="vlede">Pick a mood and press play. One playlist for each.</p>
+        </div>
+        <div class="vinyl" aria-hidden="true"><i class="label"></i></div>
+      </div>
+      <div class="moods" role="tablist" aria-label="Moods">
+        <button type="button" role="tab" id="m-good" data-mood="good" data-pl="643Ql3wWpHpY9BlOwTBn46" aria-selected="true" aria-controls="vplayer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+          <span>Life is good</span>
+        </button>
+        <button type="button" role="tab" id="m-dark" data-mood="dark" data-pl="6Dj9iHhNf2h4XRfPiVbqWi" data-theme="0" aria-selected="false" aria-controls="vplayer" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+          <span>I feel bit dark</span>
+        </button>
+        <button type="button" role="tab" id="m-doing" data-mood="doing" data-pl="0Pw5hulw7uFcqVpXNhOkhN" aria-selected="false" aria-controls="vplayer" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.5-5 4.5-5 6.5 0s4 5 6.5 0 4-5 6.5 0"/></svg>
+          <span>What am I doing</span>
+        </button>
+        <button type="button" role="tab" id="m-gold" data-mood="gold" data-pl="0zGRTrJ5nh12K3ZilDAAhp" aria-selected="false" aria-controls="vplayer" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.2"/></svg>
+          <span>Old but gold</span>
+        </button>
+      </div>
+      <div class="player" id="vplayer" role="tabpanel" aria-labelledby="m-good">
+        <iframe id="vframe" title="Spotify playlist: Life is good" src="https://open.spotify.com/embed/playlist/643Ql3wWpHpY9BlOwTBn46?utm_source=generator" width="100%" height="352" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+      </div>
+      <p class="vopen"><a id="vopen" href="https://open.spotify.com/playlist/643Ql3wWpHpY9BlOwTBn46" rel="noopener">Open in Spotify</a></p>
+    </div>
+  </section>
+
   <!-- ABOUT ME: edit the text below freely. -->
   <section class="band about" id="about">
     <div class="wrap">
@@ -345,8 +379,8 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js?v=6"></script>
+<script src="config.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
