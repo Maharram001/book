@@ -177,3 +177,36 @@ $$;
 drop trigger if exists booking_email on public.bookings;
 create trigger booking_email after insert on public.bookings
   for each row execute function private.notify_new_booking();
+
+-- 9. Anonymous visit stats (no cookies, no IPs; one random id per page load).
+create table if not exists public.events (
+  id      bigint generated always as identity primary key,
+  at      timestamptz not null default now(),
+  visit   text not null check (char_length(visit) between 6 and 40),
+  name    text not null check (char_length(name) <= 30),
+  detail  text check (detail is null or char_length(detail) <= 80),
+  device  text check (device is null or device in ('phone', 'desktop')),
+  ref     text check (ref is null or char_length(ref) <= 80)
+);
+create index if not exists events_at on public.events (at);
+alter table public.events enable row level security;
+revoke all on public.events from anon;
+grant select, delete on public.events to authenticated;
+drop policy if exists "owner reads events" on public.events;
+drop policy if exists "owner clears events" on public.events;
+create policy "owner reads events" on public.events for select to authenticated using (public.is_owner());
+create policy "owner clears events" on public.events for delete to authenticated using (public.is_owner());
+
+create or replace function public.track(p_visit text, p_name text, p_detail text default null, p_device text default null, p_ref text default null)
+returns void language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if p_name not in ('visit', 'choose', 'unlock', 'unlock_fail', 'name', 'plan', 'when', 'review', 'sent', 'mood', 'flip', 'save', 'about') then return; end if;
+  if (select count(*) from public.events where visit = p_visit) >= 150 then return; end if; -- keep one page load from flooding
+  insert into public.events (visit, name, detail, device, ref)
+  values (left(p_visit, 40), p_name, left(p_detail, 80), case when p_device in ('phone', 'desktop') then p_device end, left(p_ref, 80));
+exception when others then return;
+end;
+$$;
+revoke all on function public.track(text, text, text, text, text) from public;
+grant execute on function public.track(text, text, text, text, text) to anon, authenticated;

@@ -42,6 +42,7 @@ const pickEmo = (pool, i) => pool[i % pool.length];
 const svgIcon = n => IC[n] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` : '';
 const DEFAULT_ACTS = { friend: C.activities || [], romantic: C.romanticActivities || C.activities || [] };
 const LS_ACTS = 'booking-demo-acts-v1';
+const LS_EV = 'booking-demo-events-v1';
 
 /* ───────── data layer: Supabase when configured, this browser otherwise ───────── */
 const local = {
@@ -110,6 +111,30 @@ const store = {
     const { error } = await sb.from('activity_lists').upsert({ kind, items, updated_at: new Date().toISOString() });
     if (error) throw error;
   },
+  async track(ev){
+    if (!LIVE){
+      let a = []; try { a = JSON.parse(localStorage.getItem(LS_EV)) || []; } catch {}
+      a.push({ ...ev, at: new Date().toISOString() }); if (a.length > 3000) a = a.slice(-3000);
+      try { localStorage.setItem(LS_EV, JSON.stringify(a)); } catch {}
+      return;
+    }
+    if (!sb) return;
+    await sb.rpc('track', { p_visit: ev.visit, p_name: ev.name, p_detail: ev.detail, p_device: ev.device, p_ref: ev.ref });
+  },
+  async listEvents(since){
+    if (!LIVE){ let a = []; try { a = JSON.parse(localStorage.getItem(LS_EV)) || []; } catch {} return since ? a.filter(e => e.at >= since) : a; }
+    need();
+    const out = [];
+    for (let from = 0; from < 30000; from += 1000){ // the API returns at most 1000 rows per request
+      let q = sb.from('events').select('at,visit,name,detail,device,ref').order('at').range(from, from + 999);
+      if (since) q = q.gte('at', since);
+      const { data, error } = await q;
+      if (error) throw error;
+      out.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    return out;
+  },
   async session(){
     if (!LIVE) return { demo: true };
     if (!sb) return null;
@@ -119,6 +144,22 @@ const store = {
   async signIn(email, password){ need(); const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; },
   async signOut(){ if (sb) await sb.auth.signOut(); }
 };
+
+/* ───────── anonymous visit stats ───────── */
+const VISIT = newId().replace(/[^\w-]/g, '').slice(0, 36);
+const OWNER_KEY = 'booking-owner-device';
+const ownerDevice = () => { try { return localStorage.getItem(OWNER_KEY) === '1'; } catch { return false; } };
+const tracked = new Set();
+function track(name, detail){
+  if (ownerDevice() || location.hash === '#dashboard') return;
+  const key = name + '|' + (detail || '');
+  if (tracked.has(key)) return;
+  tracked.add(key);
+  const device = matchMedia('(max-width: 900px), (pointer: coarse)').matches ? 'phone' : 'desktop';
+  let ref = null;
+  try { if (document.referrer){ const u = new URL(document.referrer); if (u.hostname !== location.hostname) ref = u.hostname.replace(/^www\./, ''); } } catch {}
+  store.track({ visit: VISIT, name, detail: detail ? String(detail).slice(0, 80) : null, device, ref }).catch(() => {});
+}
 
 if (!LIVE){ $('#demo').hidden = false; $('#demoPw').textContent = C.demoPassword || ''; }
 
@@ -212,6 +253,7 @@ function go(n){
   if (!f.includes(n)) return;
   const back = f.indexOf(n) < f.indexOf(S.step);
   S.step = n; S.seen.add(n);
+  if (n === 4) track('when'); if (n === LAST) track('review');
   panes.forEach(p => {
     const on = +p.dataset.step === n;
     p.hidden = !on;
@@ -414,6 +456,7 @@ document.querySelector('.rel').addEventListener('click', e => {
     pop();
   }
   burst(b, rel === 'romantic' ? 'heart' : 'spark', 10, 90);
+  track('choose', rel);
   $('#pwErr').textContent = '';
   render();
   setTimeout(() => go(rel === 'romantic' && !S.unlocked ? 1 : 2), calm ? 0 : 380);
@@ -425,12 +468,12 @@ async function unlock(){
   const btn = $('#pwBtn'); btn.disabled = true; btn.textContent = 'Checking…';
   try {
     if (await store.checkPassword(pw)){
-      S.unlocked = true; S.pw = pw; S.seen.add(1); $('#pwErr').textContent = '';
+      S.unlocked = true; S.pw = pw; S.seen.add(1); $('#pwErr').textContent = ''; track('unlock');
       loadActs('romantic');
       $('#lock').classList.add('open');
       burst($('#lock'), 'heart', 16, 120);
       setTimeout(() => { pop(); go(2); }, calm ? 0 : 650);
-    } else { $('#pwErr').textContent = "Hmm, that's not it. Try again."; shake($('#pw')); $('#pwIn').select(); }
+    } else { track('unlock_fail'); $('#pwErr').textContent = "Hmm, that's not it. Try again."; shake($('#pw')); $('#pwIn').select(); }
   } catch { $('#pwErr').textContent = "Couldn't check the password. Try again in a moment."; }
   btn.disabled = false; btn.textContent = 'Unlock';
 }
@@ -441,6 +484,7 @@ $('#pwIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventD
 $('#names').addEventListener('click', e => {
   const b = e.target.closest('[data-name]'); if (!b) return;
   const n = b.dataset.name;
+  track('name', n);
   if (n === 'Other' && S.relation === 'friend'){ S.other = true; S.name = ''; render(); $('#otherName').focus(); return; }
   S.other = false; S.name = n; render(); pop();
   burst(document.querySelector(`#names [data-name="${CSS.escape(n)}"]`), 'spark', 6, 60);
@@ -455,7 +499,7 @@ $('#acts').addEventListener('click', e => {
   const a = b.dataset.act;
   if (e.target.closest('[data-rm]')){ S.custom = S.custom.filter(x => x !== a); S.acts.delete(a); }
   else if (S.acts.has(a)) S.acts.delete(a);
-  else { S.acts.add(a); burst(b, 'spark', 6, 60, emojisFor(a)); }
+  else { S.acts.add(a); burst(b, 'spark', 6, 60, emojisFor(a)); track('plan', a); }
   render(); pop();
 });
 function addCustom(){
@@ -463,6 +507,7 @@ function addCustom(){
   if (!v){ shake(inp); return; }
   const exists = [...currentActs(), ...S.custom].find(x => x.toLowerCase() === v.toLowerCase());
   if (exists) S.acts.add(exists); else { S.custom.push(v); S.acts.add(v); }
+  track('plan', exists || v);
   inp.value = ''; render(); pop(); inp.focus();
   const chip = document.querySelector(`#acts [data-act="${CSS.escape(exists || v)}"]`);
   anim(chip, 'born');
@@ -510,6 +555,7 @@ ticket.addEventListener('pointerdown', e => {
 function flipPass(force){
   const f = typeof force === 'boolean' ? force : !ticket.classList.contains('flipped');
   ticket.classList.toggle('flipped', f);
+  if (f) track('flip');
   ticket.setAttribute('aria-pressed', String(f));
   ticket.querySelector('.tk-front').setAttribute('aria-hidden', String(f));
   ticket.querySelector('.tk-back').setAttribute('aria-hidden', String(!f));
@@ -528,7 +574,7 @@ $('#form').addEventListener('submit', async e => {
     $('#form').hidden = true; $('#prog').hidden = true; document.querySelector('.bar').hidden = true;
     $('#thanks').hidden = false; render(); anim($('#thanks'), 'in-f'); $('#thanks').focus({ preventScroll: true });
     bringIntoView();
-    flipPass(false); ticket.classList.add('sent'); prepSave();
+    flipPass(false); ticket.classList.add('sent'); prepSave(); track('sent', S.relation);
     $('#tkHint').textContent = 'See you soon.';
     burst(ticket, S.relation === 'romantic' ? 'heart' : 'dot', 40, 220);
     setTimeout(() => burst($('#thanks .tick'), S.relation === 'romantic' ? 'heart' : 'spark', 18, 140), 250);
@@ -560,7 +606,9 @@ function prepSave(){
   const q = new URLSearchParams({ action: 'TEMPLATE', text: evTitle(), dates: `${st}/${en}`, details: evText() });
   $('#gcal').href = 'https://calendar.google.com/calendar/render?' + q.toString();
 }
+$('#gcal').addEventListener('click', () => track('save', 'Google Calendar'));
 $('#icsBtn').addEventListener('click', () => {
+  track('save', 'Apple Calendar');
   const [st, en] = eventTimes();
   const e = v => String(v).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -575,6 +623,7 @@ const iconImage = (n, color) => new Promise(res => {
   im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`);
 });
 $('#pngBtn').addEventListener('click', async () => {
+  track('save', 'Pass image');
   const rom0 = S.relation === 'romantic', col0 = (paintedCol() || [])[1] || (rom0 ? '#ffffff' : '#1b1500');
   const names = [...new Set([...[...S.acts].flatMap(emojisFor), ...(EMO_REL[S.relation] || [])])];
   const icons = {}; (await Promise.all(names.map(n => iconImage(n, col0)))).forEach((im, i) => { icons[names[i]] = im; });
@@ -638,8 +687,10 @@ const D = { rows: [], f: 'all', type: 'all', q: '', armed: null, armTimer: 0, lo
 async function openDash(){
   const s = await store.session();
   $('#out').hidden = !LIVE || !s;
-  $('#login').hidden = !!s; $('#panel').hidden = !s;
-  if (s){ load(); loadLists(); } else $('#lEmail').focus();
+  $('#login').hidden = !!s; $('#vtabs').hidden = !s;
+  if (s){ try { localStorage.setItem(OWNER_KEY, '1'); } catch {} }
+  showView(s ? VIEW : null);
+  if (s){ load(); loadLists(); if (VIEW === 'stats') loadStats(); } else $('#lEmail').focus();
 }
 async function load(){
   $('#dmsg').textContent = D.loaded ? '' : 'Loading bookings…';
@@ -767,6 +818,7 @@ document.querySelectorAll('.alist').forEach(box => {
     if (t.getAttribute('aria-selected') === 'true'){ if (focus) t.focus(); return; }
     tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; });
     sec.dataset.mood = t.dataset.mood;
+    track('mood', t.querySelector('span').textContent);
     const id = t.dataset.pl, label = t.querySelector('span').textContent;
     const f = $('#vframe');
     f.src = `https://open.spotify.com/embed/playlist/${id}?utm_source=generator${t.dataset.theme ? '&theme=' + t.dataset.theme : ''}`;
@@ -788,6 +840,83 @@ document.querySelectorAll('.alist').forEach(box => {
   });
 }
 
+/* ───────── dashboard: stats ───────── */
+let VIEW = 'book', RANGE = 7, EV = [];
+function showView(v){
+  $('#panel').hidden = v !== 'book'; $('#spanel').hidden = v !== 'stats';
+  if (!v) return;
+  VIEW = v;
+  document.querySelector('.dhead h1').textContent = v === 'stats' ? 'Stats' : 'Bookings';
+  $('#refresh').hidden = $('#csv').hidden = v === 'stats';
+  [['book', '#vt-book'], ['stats', '#vt-stats']].forEach(([k, id]) => { const b = $(id); b.setAttribute('aria-selected', String(k === v)); b.tabIndex = k === v ? 0 : -1; });
+}
+$('#vtabs').addEventListener('click', e => {
+  const b = e.target.closest('[role=tab]'); if (!b) return;
+  const v = b.id === 'vt-stats' ? 'stats' : 'book';
+  showView(v); if (v === 'stats') loadStats();
+});
+$('#vtabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const v = VIEW === 'book' ? 'stats' : 'book'; showView(v); $(v === 'stats' ? '#vt-stats' : '#vt-book').focus(); if (v === 'stats') loadStats();
+});
+$('#range').addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  RANGE = +b.dataset.r;
+  document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  loadStats();
+});
+$('#sRefresh').addEventListener('click', loadStats);
+async function loadStats(){
+  $('#smsg').textContent = 'Loading stats…';
+  const since = RANGE ? new Date(Date.now() - (RANGE - 1) * 864e5).toISOString().slice(0, 10) + 'T00:00:00' : null;
+  try { EV = await store.listEvents(since ? new Date(since).toISOString() : null); $('#smsg').textContent = ''; renderStats(); }
+  catch { $('#smsg').textContent = "Couldn't load stats. Check that you're signed in as the owner, then press Refresh."; }
+}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function visitsWith(name){ const s = new Set(); EV.forEach(e => { if (e.name === name) s.add(e.visit); }); return s; }
+function countBy(name, key = 'detail'){
+  const m = new Map();
+  EV.forEach(e => { if (e.name === name && e[key]){ const k = e[key]; m.set(k, (m.get(k) || new Set()).add(e.visit)); } });
+  return [...m].map(([k, v]) => [k, v.size]).sort((a, b) => b[1] - a[1]);
+}
+function hbars(el, rows, empty){
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  el.innerHTML = rows.length ? rows.slice(0, 10).map(([k, n]) => `<li><span class="hl">${esc(k)}</span><span class="hb"><i style="width:${Math.max(3, n / max * 100)}%"></i></span><b>${n}</b></li>`).join('') : `<li class="empty">${empty || 'Nothing yet.'}</li>`;
+}
+function renderStats(){
+  const visits = new Set(EV.map(e => e.visit)).size;
+  const started = visitsWith('choose').size, sentN = visitsWith('sent').size;
+  $('#sTiles').innerHTML = [[visits, 'Visits'], [started, 'Started a booking'], [sentN, 'Sent a booking'], [pct(sentN, visits) + '%', 'Visit → booking']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+
+  // visits per day (by week when the period is long)
+  const byDay = new Map();
+  EV.forEach(e => { if (e.name === 'visit'){ const d = e.at.slice(0, 10); byDay.set(d, (byDay.get(d) || 0) + 1); } });
+  const first = RANGE ? new Date(Date.now() - (RANGE - 1) * 864e5) : (EV.length ? new Date(EV[0].at) : new Date());
+  const days = []; for (let d = new Date(first.toISOString().slice(0, 10) + 'T12:00:00'); d <= new Date(); d.setDate(d.getDate() + 1)) days.push(d.toISOString().slice(0, 10));
+  let cols = days.map(d => [d, byDay.get(d) || 0, fmtDate(d, { day: 'numeric', month: 'short' })]);
+  if (cols.length > 45){ const wk = []; for (let i = 0; i < cols.length; i += 7){ const c = cols.slice(i, i + 7); wk.push([c[0][0], c.reduce((a, x) => a + x[1], 0), 'Wk of ' + c[0][2]]); } cols = wk; }
+  const mx = Math.max(1, ...cols.map(c => c[1]));
+  $('#sDays').innerHTML = cols.map(([d, n, label], i) => `<div class="dcol" title="${esc(label)}: ${n} visit${n === 1 ? '' : 's'}"><span class="dn">${n || ''}</span><i style="height:${n ? Math.max(4, n / mx * 100) : 0}%"></i><span class="dl">${(cols.length <= 10 || i % Math.ceil(cols.length / 8) === 0) ? esc(label) : ''}</span></div>`).join('');
+  $('#sDays').style.setProperty('--n', cols.length);
+
+  // funnel
+  const steps = [['Opened the site', visits], ['Chose friend or romantic', started], ['Picked a name', visitsWith('name').size], ['Picked plans', visitsWith('plan').size], ['Picked a date and time', visitsWith('review').size], ['Sent the booking', sentN]];
+  $('#sFunnel').innerHTML = steps.map(([l, n], i) => `<li><span class="fl">${l}</span><span class="fb"><i style="width:${visits ? Math.max(n ? 2 : 0, pct(n, visits)) : 0}%"></i></span><b>${n}</b><em>${pct(n, visits)}%${i && steps[i - 1][1] - n > 0 ? ` · ${steps[i - 1][1] - n} dropped off` : ''}</em></li>`).join('');
+
+  hbars($('#sActs'), countBy('plan'), 'No activities picked yet.');
+  hbars($('#sRel'), countBy('choose').map(([k, n]) => [k === 'romantic' ? 'Romantic' : 'Friend', n]));
+  const tries = visitsWith('unlock_fail').size, ok = visitsWith('unlock').size;
+  $('#sPw').textContent = (tries || ok) ? `Password: ${ok} unlocked, ${tries} visit${tries === 1 ? '' : 's'} with a wrong try.` : '';
+  hbars($('#sNames'), countBy('name'));
+  hbars($('#sMoods'), countBy('mood'), 'No playlists switched yet.');
+  const dev = new Map(); EV.forEach(e => { if (e.name === 'visit') dev.set(e.device || 'unknown', (dev.get(e.device || 'unknown') || 0) + 1); });
+  hbars($('#sDev'), [...dev].map(([k, n]) => [k === 'phone' ? 'Phone or tablet' : k === 'desktop' ? 'Desktop' : 'Unknown', n]).sort((a, b) => b[1] - a[1]));
+  const refs = new Map(); EV.forEach(e => { if (e.name === 'visit'){ const k = e.ref || 'Direct or app'; refs.set(k, (refs.get(k) || 0) + 1); } });
+  hbars($('#sRef'), [...refs].sort((a, b) => b[1] - a[1]));
+  hbars($('#sOther'), [['Read About me', visitsWith('about').size], ['Flipped the pass', visitsWith('flip').size], ...countBy('save').map(([k, n]) => ['Saved: ' + k, n])].filter(r => r[1]), 'Nothing else yet.');
+}
+
 /* ───────── routing ───────── */
 function route(){
   const dash = location.hash === '#dashboard';
@@ -799,4 +928,9 @@ function route(){
 window.addEventListener('hashchange', route);
 render();
 route();
+if (location.hash !== '#dashboard') track('visit');
+if ('IntersectionObserver' in window){
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ track('about'); io.disconnect(); } }, { threshold: .25 });
+  io.observe($('#about'));
+}
 }

@@ -7,7 +7,7 @@
 <meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
@@ -339,7 +339,37 @@
       <button class="btn" type="submit" id="lBtn">Sign in</button>
     </form>
 
-    <div id="panel" hidden>
+    <div class="vtabs" id="vtabs" role="tablist" aria-label="Dashboard view" hidden>
+      <button type="button" role="tab" id="vt-book" aria-selected="true" aria-controls="panel">Bookings</button>
+      <button type="button" role="tab" id="vt-stats" aria-selected="false" aria-controls="spanel" tabindex="-1">Stats</button>
+    </div>
+
+    <div id="spanel" role="tabpanel" aria-labelledby="vt-stats" hidden>
+      <div class="srow">
+        <div class="seg" id="range" role="group" aria-label="Period">
+          <button type="button" data-r="7" aria-pressed="true">7 days</button>
+          <button type="button" data-r="30" aria-pressed="false">30 days</button>
+          <button type="button" data-r="0" aria-pressed="false">All time</button>
+        </div>
+        <button class="btn ghost" id="sRefresh" type="button">Refresh</button>
+      </div>
+      <p class="msg" id="smsg" aria-live="polite"></p>
+      <div class="stats" id="sTiles"></div>
+      <div class="sgrid">
+        <section class="sbox wide"><h3>Visits per day</h3><div class="days" id="sDays"></div></section>
+        <section class="sbox wide"><h3>Booking funnel</h3><p class="snote">How far visitors got. Percentages are of all visits.</p><ol class="funnel" id="sFunnel"></ol></section>
+        <section class="sbox"><h3>Popular activities</h3><ul class="hbars" id="sActs"></ul></section>
+        <section class="sbox"><h3>Friend or romantic</h3><ul class="hbars" id="sRel"></ul><p class="snote" id="sPw"></p></section>
+        <section class="sbox"><h3>Names picked</h3><ul class="hbars" id="sNames"></ul></section>
+        <section class="sbox"><h3>Moods played</h3><ul class="hbars" id="sMoods"></ul></section>
+        <section class="sbox"><h3>Devices</h3><ul class="hbars" id="sDev"></ul></section>
+        <section class="sbox"><h3>Came from</h3><ul class="hbars" id="sRef"></ul></section>
+        <section class="sbox wide"><h3>Other things they did</h3><ul class="hbars" id="sOther"></ul></section>
+      </div>
+      <p class="snote">Anonymous: no cookies or IP addresses, one random id per page load. Your own visits aren't counted on browsers where you've signed in here.</p>
+    </div>
+
+    <div id="panel" role="tabpanel" aria-labelledby="vt-book" hidden>
       <div class="stats" id="stats"></div>
       <div class="filters">
         <div class="seg" id="seg" role="group" aria-label="Status">
@@ -385,10 +415,10 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js?v=18"></script>
+<script src="config.js?v=21"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="icons.js?v=18"></script>
-<script src="app.js?v=18"></script>
-<script src="festive.js?v=18"></script>
+<script src="icons.js?v=21"></script>
+<script src="app.js?v=21"></script>
+<script src="festive.js?v=21"></script>
 </body>
 </html>
