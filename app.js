@@ -227,9 +227,16 @@ function go(n){
 // phones/tablets: the pass sits above the form, so keep it in sight with the question below it
 const narrow = matchMedia('(max-width: 900px)');
 function bringIntoView(){
-  const el = narrow.matches ? document.querySelector('.tkwrap') : $('#formcol');
-  const top = el.getBoundingClientRect().top;
-  if (narrow.matches ? Math.abs(top - 92) > 30 : (top < 0 || top > innerHeight * .6)) el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  const behavior = calm ? 'auto' : 'smooth';
+  if (narrow.matches){
+    // pass sits right under the sticky header, question below it
+    const gap = document.querySelector('.top').offsetHeight + 10;
+    const top = document.querySelector('.tkwrap').getBoundingClientRect().top;
+    if (Math.abs(top - gap) > 16) scrollTo({ top: scrollY + top - gap, behavior });
+    return;
+  }
+  const top = $('#formcol').getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight * .6) $('#formcol').scrollIntoView({ behavior, block: 'start' });
 }
 function check(step){
   if (step === 0 && !S.relation) return 'Pick Friend or Romantic.';
@@ -276,6 +283,7 @@ function render(){
     $('#prog').innerHTML = f.map(n => `<li class="${n === S.step ? 'now' : S.seen.has(n) ? 'done' : ''}"><button type="button" data-go="${n}"${S.seen.has(n) ? '' : ' disabled'}${n === S.step ? ' aria-current="step"' : ''}><i></i><span>${LABELS[n]}</span></button></li>`).join('');
   }
   const pos = f.indexOf(S.step);
+  $('#stepTxt').textContent = pos < 0 ? '' : `Step ${pos + 1} of ${f.length} · ${LABELS[S.step]}`;
   $('#barFill').style.width = (pos < 0 ? 0 : f.length > 1 ? pos / (f.length - 1) * 100 : 100) + '%';
 
   // names
@@ -369,6 +377,7 @@ function renderTicket(){
     $('#tActs').innerHTML = acts.length ? acts.map((a, i) => `<li class="${lastActs.list.includes(a) ? '' : 'new'}" style="--i:${i}">${esc(a)}</li>`).join('') : '<li class="ph">Pick something to do</li>';
     lastActs = { key, list: acts };
   }
+  $('#tShort').textContent = acts.length ? acts.slice(0, 2).join(' · ') + (acts.length > 2 ? ` +${acts.length - 2}` : '') : 'Pick something to do';
   renderEmojis();
   const note = $('#note').value.trim();
   $('#tNote').textContent = note ? `“${note}”` : '';

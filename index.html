@@ -7,7 +7,7 @@
 <meta name="description" content="Book a hangout, a game night or a dinner with Maharram.">
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 <p class="demo" id="demo" hidden>Demo mode: bookings are saved only in this browser. Romantic password: <b id="demoPw"></b>. Connect Supabase in <code>config.js</code> to go live.</p>
@@ -33,7 +33,7 @@
       <div class="formcol" id="formcol">
         <div class="progwrap" id="progwrap" hidden>
           <ol class="prog" id="prog" aria-label="Booking steps"></ol>
-          <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+          <div class="barrow"><div class="bar" aria-hidden="true"><i id="barFill"></i></div><p class="stepline" id="stepTxt"></p></div>
         </div>
 
         <form id="form" novalidate>
@@ -158,6 +158,7 @@
                   </div>
                   <p class="tk-name" id="tName">You</p>
                   <ul class="tk-acts" id="tActs"><li class="ph">Pick something to do</li></ul>
+                  <p class="tk-short" id="tShort">Pick something to do</p>
                 </div>
                 <div class="tk-stub">
                   <div class="tk-cell"><small>Date</small><b id="tDate">—</b></div>
@@ -241,6 +242,7 @@
       </div>
 
       <h3>What I do</h3>
+      <p class="swipe">Swipe for more</p>
       <div class="cards">
         <article class="card c-design">
           <span class="tag2">Day job</span>
@@ -381,9 +383,9 @@
   <a href="#dashboard">Owner dashboard</a>
 </footer>
 
-<script src="config.js?v=13"></script>
+<script src="config.js?v=15"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="icons.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="icons.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

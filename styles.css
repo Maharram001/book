@@ -431,10 +431,13 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
 .chip:hover .dot,.chip[aria-pressed=true] .dot{transform:scale(1.35)}
 .bk{border-left:6px solid var(--pc,var(--line))}
 @media (max-width:900px){
-  .tkwrap{padding-right:14px;scroll-margin-top:92px}
+  .tkwrap{padding-right:14px;scroll-margin-top:84px}
   .dk1{transform:translateX(8px) scale(.96) rotate(2deg)}
   .dk2{transform:translateX(15px) scale(.92) rotate(3.5deg)}
   .tk-face.tk-ghost{rotate:-1deg}
+}
+@media (max-width:600px){
+  .tkwrap{scroll-margin-top:68px}
 }
 
 .pt{position:absolute;pointer-events:none}
@@ -495,6 +498,95 @@ body[data-mode=romantic] .sticker .g-heart{transform-origin:50px 51px;animation:
   .top nav a{padding:10px 7px;font-size:15px}
   .top nav{gap:0}
 }
+
+/* ───────── phones: calmer, app-like layout ───────── */
+.stepline,.tk-short,.swipe{display:none}
+.barrow{display:block}
+@media (max-width:600px){
+  body{font-size:16px}
+  .band{padding:24px 16px}
+  /* header: logo already goes to booking, so drop the Book link */
+  .top{padding:10px 16px}
+  .top nav a[href="#book"]{display:none}
+  .top nav a{font-size:15px;padding:10px 8px}
+  /* hero: shorter, quieter */
+  .hero{padding-top:14px;padding-bottom:92px}
+  .hero h1{font-size:38px;max-width:none}
+  .lede{font-size:15.5px;margin-top:10px;opacity:.85}
+  .floaties{display:none}
+  /* booking: no card-in-card, one slim progress line, compact pass */
+  .grid{gap:14px;margin-top:-76px}
+  .formcol{border:0;box-shadow:none;background:transparent;padding:0;border-radius:0}
+  .prog{display:none}
+  .barrow{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .barrow .bar{flex:1;margin:0;height:5px}
+  .stepline{display:block;margin:0;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+  .tk-hint{display:none}
+  .tk-front{grid-template-columns:minmax(0,1fr) 98px}
+  .tk-main{padding:14px 12px 14px 16px}
+  .tk-name{font-size:30px;margin:8px 0 4px}
+  .tk-acts{display:none}
+  .tk-short{display:block;margin:0;font-size:13.5px;font-weight:500;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tk-stub{padding:12px 10px 12px 14px;gap:8px}
+  .tk-stub small{font-size:11.5px}
+  .tk-stub b{font-size:16px}
+  .stamp{right:112px;font-size:18px}
+  .tk-back{padding:14px 16px}
+  .fine li:nth-child(3){display:none}
+  .q{font-size:28px}
+  .sub2{font-size:15px;margin-bottom:16px}
+  .pane{min-height:0}
+  .rel{gap:10px}
+  .relbtn{padding:14px 16px}
+  .relbtn b{font-size:22px}
+  .chips{gap:7px}
+  .chip{min-height:42px;padding:0 14px;font-size:15px}
+  .when{grid-template-columns:1fr 1fr;gap:10px}
+  .when input{padding:10px}
+  #days{margin-bottom:12px}
+  /* Back / Next stay in reach at the bottom of the screen */
+  .nav{position:sticky;bottom:0;z-index:4;margin:18px -16px 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 28%)}
+  .nav .btn{min-height:50px;padding:0 22px}
+  .sum div{grid-template-columns:4em minmax(0,1fr) auto;padding:10px 0;font-size:15px}
+  .thanks h2{font-size:30px}
+  .thanks p{font-size:16px}
+  .save .btn{flex:1 1 100%}
+  /* vibe: one swipeable row of moods, compact player */
+  .vhead{margin-bottom:14px}
+  .vibe h2{font-size:32px}
+  .vlede{font-size:15px}
+  .vinyl{width:64px}
+  .moods{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px 14px;padding:2px 16px 6px;scrollbar-width:none}
+  .moods::-webkit-scrollbar{display:none}
+  .moods button{flex:none;scroll-snap-align:start;min-height:44px;font-size:15px;padding:0 16px 0 12px}
+  .player{min-height:152px}
+  .player iframe{height:152px}
+  /* about: compact intro, swipeable cards, tidy lists */
+  .about h2{font-size:32px;margin-bottom:18px}
+  .about h3{font-size:22px}
+  .who{flex-direction:row;align-items:flex-start;gap:14px;margin-bottom:28px}
+  .avatar{width:52px;height:52px;border-radius:16px;font-size:26px}
+  .who h3{margin:2px 0 6px}
+  .who p{font-size:15.5px}
+  .swipe{display:block;margin:-6px 0 10px;font-size:13px;color:var(--mute)}
+  .swipe::after{content:" →"}
+  .cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px 28px;padding:4px 16px 14px;scrollbar-width:none}
+  .cards::-webkit-scrollbar{display:none}
+  .card{flex:0 0 80%;scroll-snap-align:start;padding:16px}
+  .card h4{font-size:21px}
+  .card p{font-size:15px}
+  .two{gap:22px;margin-bottom:28px}
+  .path li{padding:8px 0 8px 38px}
+  .path span{font-size:15px}
+  .facts li{grid-template-columns:6.5em minmax(0,1fr);gap:10px;padding:10px 0;font-size:15px}
+  .links{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+  .links::-webkit-scrollbar{display:none}
+  .links li{flex:none}
+  .links a{min-height:42px;padding:0 16px}
+  .foot{padding:18px 16px;font-size:13px}
+  .demo{font-size:13px;padding:8px 16px}
+}
+
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
   html{scroll-behavior:auto}
